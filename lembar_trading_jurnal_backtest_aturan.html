@@ -1,0 +1,3803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lembar — Jurnal Trading, Bukti Transaksi & Backtest Aturan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       UNSLOP DESIGN TOKENS — WARM LEDGER PALETTE
+       Derived from #1F3123 (Forest Ink), #BE6C11 (Ochre Accent),
+       #CFAC7F (Warm Sand), #F0DFC1 (Parchment Linen)
+       ========================================================================= */
+    :root {
+      --bg-canvas: #F6F0E4;
+      --bg-sidebar: #EFE2CA;
+      --bg-surface: #FCF9F2;
+      --bg-raised: #F3EAD9;
+      --bg-hover: #E9DEC9;
+
+      --border-hairline: rgba(31, 49, 35, 0.10);
+      --border-strong: rgba(31, 49, 35, 0.20);
+      --border-sand: #CFAC7F;
+
+      --text-primary: #1F3123;
+      --text-secondary: #4B5B4E;
+      --text-muted: #647267;
+
+      --btn-primary-bg: #1F3123;
+      --btn-primary-hover: #2A412F;
+      --btn-primary-text: #F0DFC1;
+
+      --accent: #BE6C11;
+      --accent-ink: #9A550A;
+      --accent-tint: rgba(190, 108, 17, 0.10);
+      --accent-border: rgba(190, 108, 17, 0.38);
+
+      --sand-tint: rgba(207, 172, 127, 0.22);
+
+      --win: #276342;
+      --win-tint: rgba(39, 99, 66, 0.09);
+      --win-border: rgba(39, 99, 66, 0.28);
+
+      --lose: #A53F35;
+      --lose-tint: rgba(165, 63, 53, 0.09);
+      --lose-border: rgba(165, 63, 53, 0.28);
+
+      --shadow-card: 0 1px 2px rgba(31, 49, 35, 0.04);
+      --shadow-modal: 0 12px 32px rgba(31, 49, 35, 0.16);
+
+      --r-panel: 14px;
+      --r-card: 12px;
+      --r-control: 8px;
+      --r-chip: 6px;
+
+      --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .trans {
+      transition-property: color, background-color, border-color, opacity, transform;
+      transition-duration: 150ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .ico-box {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--text-secondary);
+    }
+
+    .text-primary { color: var(--text-primary); }
+    .text-secondary { color: var(--text-secondary); }
+    .text-muted { color: var(--text-muted); }
+    .text-accent { color: var(--accent-ink); }
+    .text-win { color: var(--win); }
+    .text-lose { color: var(--lose); }
+
+    /* =========================================================================
+       SCROLLBAR
+       ========================================================================= */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(31, 49, 35, 0.18); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(31, 49, 35, 0.30); }
+
+    /* =========================================================================
+       CONTROLS, BUTTONS, INPUTS, CHIPS
+       ========================================================================= */
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-control);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    .btn-primary {
+      background-color: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+    .btn-primary:hover { background-color: var(--btn-primary-hover); }
+    .btn-primary .ico-box { color: var(--btn-primary-text); }
+
+    .btn-surface {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+    .btn-surface:hover {
+      background-color: var(--bg-raised);
+      border-color: var(--border-strong);
+    }
+
+    .btn-raised {
+      background-color: var(--bg-raised);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+    .btn-raised:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-danger-ghost {
+      color: var(--lose);
+    }
+    .btn-danger-ghost:hover {
+      background-color: var(--lose-tint);
+    }
+
+    .input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--r-control);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    .input:hover { border-color: var(--border-strong); }
+    .input::placeholder { color: var(--text-muted); }
+
+    textarea.input {
+      height: auto;
+      padding: 8px 12px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    select.input {
+      appearance: none;
+      padding-right: 32px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234B5B4E' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .keycap {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1;
+      padding: 3px 6px;
+      border-radius: var(--r-chip);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-raised);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Signature 1: Rule code chip */
+    .rule-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: var(--r-chip);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .rule-chip.is-met {
+      color: var(--win);
+      border-color: var(--win-border);
+      background-color: var(--win-tint);
+    }
+    .rule-chip.is-broken {
+      color: var(--text-muted);
+      border-color: var(--border-hairline);
+      background-color: var(--bg-raised);
+    }
+    .rule-chip-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-win { background-color: var(--win); }
+    .dot-lose { background-color: var(--lose); }
+    .dot-accent { background-color: var(--accent); }
+    .dot-muted { background-color: var(--text-muted); }
+
+    /* Signature 2: Binary status button */
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 6px 8px;
+      border-radius: var(--r-chip);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .status-pill.is-win {
+      background-color: var(--win-tint);
+      border-color: var(--win-border);
+      color: var(--win);
+    }
+    .status-pill.is-win:hover { border-color: var(--win); }
+    .status-pill.is-lose {
+      background-color: var(--lose-tint);
+      border-color: var(--lose-border);
+      color: var(--lose);
+    }
+    .status-pill.is-lose:hover { border-color: var(--lose); }
+
+    .proof-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: var(--r-chip);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .proof-pill:hover {
+      border-color: var(--accent-border);
+      color: var(--accent-ink);
+    }
+
+    /* Segmented control */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: var(--r-control);
+      background-color: var(--bg-raised);
+      border: 1px solid var(--border-hairline);
+      height: 36px;
+    }
+    .segmented-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--r-chip);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .segmented-btn:hover { color: var(--text-primary); }
+    .segmented-btn.is-active {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 500;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Time frame 6-option segmented control (W -> m15) */
+    .tf-segmented {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 2px;
+      padding: 2px;
+      height: 36px;
+      border-radius: var(--r-control);
+      background-color: var(--bg-raised);
+      border: 1px solid var(--border-hairline);
+    }
+    .tf-btn {
+      height: 100%;
+      border-radius: var(--r-chip);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tf-btn:hover { color: var(--text-primary); }
+    .tf-btn.is-active {
+      background-color: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+    .tf-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1;
+      padding: 3px 6px;
+      border-radius: var(--r-chip);
+      background-color: var(--bg-raised);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* =========================================================================
+       SECURITY LOCK GATE (FULLSCREEN)
+       ========================================================================= */
+    #lock-screen {
+      min-height: 100vh;
+      width: 100%;
+      background-color: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 384px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-top: 3px solid var(--btn-primary-bg);
+      border-radius: var(--r-panel);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+    }
+    .pw-field-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-field-wrap .input { padding-right: 40px; }
+    .pw-eye-btn {
+      position: absolute;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--r-chip);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .pw-eye-btn:hover {
+      background-color: var(--bg-raised);
+      color: var(--text-primary);
+    }
+
+    /* =========================================================================
+       APP SHELL LAYOUT (SIMPLIFIED, QUIET 240PX SIDEBAR)
+       ========================================================================= */
+    #app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: row;
+    }
+
+    .mobile-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      padding: 0 16px;
+      background-color: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-hairline);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(31, 49, 35, 0.45);
+      z-index: 40;
+    }
+
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 50;
+    }
+    .sidebar-top {
+      padding: 20px 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar-brand {
+      height: 36px;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .nav-group-label {
+      margin-top: 24px;
+      margin-bottom: 8px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--r-control);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: left;
+      width: 100%;
+    }
+    .nav-item:hover {
+      background-color: rgba(31, 49, 35, 0.06);
+      color: var(--text-primary);
+    }
+    .nav-item.is-active {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 500;
+      box-shadow: var(--shadow-card);
+    }
+    .nav-item.is-active .ico-box { color: var(--accent); }
+
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sidebar-summary {
+      padding: 12px 14px;
+      border-radius: var(--r-card);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      background-color: var(--bg-canvas);
+    }
+    .main-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 32px 36px;
+    }
+
+    /* =========================================================================
+       SHARED CARDS, GRIDS, TABLES (CLEAN & AIRY)
+       ========================================================================= */
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .metrics-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .metrics-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .metric-card {
+      padding: 20px;
+      border-radius: var(--r-card);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+    }
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+    .metric-sub {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-card);
+    }
+    .panel-pad { padding: 24px; }
+
+    .split-12 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .split-bt {
+      display: grid;
+      grid-template-columns: 312px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    table.data-table th {
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-hairline);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 14px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(31, 49, 35, 0.06);
+      vertical-align: middle;
+    }
+    table.data-table tbody tr:last-child td { border-bottom: none; }
+    table.data-table tbody tr:hover { background-color: var(--bg-raised); }
+    table.data-table tbody tr.is-selected {
+      background-color: var(--sand-tint);
+    }
+    table.data-table tbody tr.is-dimmed { opacity: 0.36; }
+
+    /* =========================================================================
+       CALENDAR 8-COLUMN MATRIX (THE QUIET LEDGER MOMENT)
+       ========================================================================= */
+    .cal-grid-wrap {
+      overflow-x: auto;
+      padding: 20px;
+    }
+    .cal-matrix { min-width: 620px; }
+    .cal-row {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .cal-head-cell {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 0 4px 10px;
+    }
+    .cal-cell {
+      min-height: 84px;
+      border-radius: var(--r-control);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .cal-cell:hover {
+      background-color: var(--bg-raised);
+      border-color: var(--border-strong);
+    }
+    .cal-cell.is-win {
+      background-color: var(--win-tint);
+      border-left: 2px solid var(--win);
+    }
+    .cal-cell.is-lose {
+      background-color: var(--lose-tint);
+      border-left: 2px solid var(--lose);
+    }
+    .cal-cell.is-selected {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .cal-cell.is-selected.is-win { border-left: 2px solid var(--win); }
+    .cal-cell.is-selected.is-lose { border-left: 2px solid var(--lose); }
+    .cal-cell.is-outside {
+      opacity: 0.25;
+      background-color: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+    .cal-cell.is-outside:hover {
+      background-color: transparent;
+      border-color: transparent;
+    }
+    .cal-week-cell {
+      min-height: 84px;
+      border-radius: var(--r-control);
+      background-color: var(--bg-raised);
+      border: 1px solid rgba(207, 172, 127, 0.45);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: right;
+    }
+
+    /* Clean Day Detail Row (no heavy nested boxes) */
+    .day-trade-item {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .day-trade-item:first-child { padding-top: 0; }
+    .day-trade-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* =========================================================================
+       PROOF IMAGES: DROPZONE, THUMBNAILS, LIGHTBOX
+       ========================================================================= */
+    .dropzone {
+      border: 1px dashed var(--border-sand);
+      border-radius: var(--r-card);
+      background-color: var(--bg-canvas);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .dropzone:hover, .dropzone.is-dragover {
+      border-color: var(--accent);
+      background-color: var(--bg-raised);
+    }
+
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .thumb-card {
+      border-radius: var(--r-control);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb-img-btn {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background-color: var(--bg-raised);
+      overflow: hidden;
+      display: block;
+      position: relative;
+    }
+    .thumb-img-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb-meta {
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    /* Fullscreen Lightbox (Deep Forest Dark Stage for Glare-Free Viewing) */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background-color: rgba(20, 31, 22, 0.96);
+      display: flex;
+      flex-direction: column;
+      color: #F0DFC1;
+    }
+    .lb-header {
+      height: 56px;
+      padding: 0 24px;
+      border-bottom: 1px solid rgba(240, 223, 193, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background-color: #1F3123;
+    }
+    .lb-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-control);
+      background-color: rgba(240, 223, 193, 0.10);
+      border: 1px solid rgba(240, 223, 193, 0.22);
+      color: #F0DFC1;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .lb-btn:hover { background-color: rgba(240, 223, 193, 0.18); }
+    .lb-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+    }
+    .lb-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: var(--r-control);
+      border: 1px solid rgba(240, 223, 193, 0.16);
+      background-color: #F6F0E4;
+    }
+    .lb-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: var(--r-control);
+      background-color: #1F3123;
+      border: 1px solid rgba(240, 223, 193, 0.24);
+      color: #F0DFC1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lb-nav-btn:hover { background-color: #2A412F; }
+    .lb-footer {
+      padding: 12px 24px;
+      border-top: 1px solid rgba(240, 223, 193, 0.14);
+      background-color: #1F3123;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: #CFAC7F;
+    }
+
+    /* =========================================================================
+       MODAL & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(31, 49, 35, 0.50);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-modal);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 90;
+      padding: 10px 16px;
+      border-radius: var(--r-control);
+      background-color: #1F3123;
+      color: #F0DFC1;
+      font-size: 13px;
+      box-shadow: var(--shadow-modal);
+    }
+
+    /* =========================================================================
+       TABS & UTILITY FLEX/GRID
+       ========================================================================= */
+    .subtabs {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      overflow-x: auto;
+    }
+    .subtab-btn {
+      padding: 14px 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .subtab-btn:hover { color: var(--text-primary); }
+    .subtab-btn.is-active {
+      color: var(--text-primary);
+      font-weight: 500;
+      border-bottom-color: var(--accent);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .flex-row { display: flex; align-items: center; gap: 8px; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .flex-col { display: flex; flex-direction: column; gap: 12px; }
+    .divider-b { border-bottom: 1px solid var(--border-hairline); }
+    .divider-t { border-top: 1px solid var(--border-hairline); }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 1200px) {
+      .metrics-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .split-12 { grid-template-columns: 1fr; }
+      .split-bt { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 960px) {
+      #app-shell { flex-direction: column; }
+      .mobile-header { display: flex; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.is-open { transform: translateX(0); }
+      .main-container { padding: 20px 16px; }
+      .metrics-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .metrics-4, .metrics-5 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       SECURITY LOCK GATE (VISIBLE WHEN LOCKED, APP SHELL DISPLAY: NONE)
+       ========================================================================= -->
+  <section id="lock-screen" aria-label="Kunci akses Lembar">
+    <div class="lock-card" id="lock-card-content"></div>
+  </section>
+
+  <!-- =========================================================================
+       MAIN APPLICATION SHELL (HIDDEN COMPLETELY UNTIL UNLOCKED)
+       ========================================================================= -->
+  <div id="app-shell" class="hidden">
+    <!-- Mobile Top Bar -->
+    <header class="mobile-header">
+      <div class="flex-row">
+        <button id="mobile-menu-btn" type="button" class="btn btn-ghost" style="width:36px;padding:0;" aria-label="Buka navigasi">
+          <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span>
+        </button>
+        <div class="flex-row">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" stroke="#1F3123" stroke-width="1.5"/>
+            <line x1="5.5" y1="1.5" x2="5.5" y2="14.5" stroke="#1F3123" stroke-width="1.5"/>
+            <line x1="8" y1="6" x2="12" y2="6" stroke="#BE6C11" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="8" y1="10" x2="11" y2="10" stroke="#647267" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="brand-title">Lembar</span>
+        </div>
+      </div>
+      <div class="flex-row">
+        <button id="mobile-lock-btn" type="button" class="btn btn-surface btn-sm" aria-label="Kunci layar">
+          <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        </button>
+        <button id="mobile-cta-btn" type="button" class="btn btn-primary btn-sm">Catat trade</button>
+      </div>
+    </header>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Left Sidebar (240px, Quiet Warm Parchment) -->
+    <aside id="sidebar" class="sidebar trans">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <div class="flex-row">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" stroke="#1F3123" stroke-width="1.5"/>
+              <line x1="5.5" y1="1.5" x2="5.5" y2="14.5" stroke="#1F3123" stroke-width="1.5"/>
+              <line x1="8" y1="6" x2="12" y2="6" stroke="#BE6C11" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="8" y1="10" x2="11" y2="10" stroke="#647267" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span class="brand-title">Lembar</span>
+          </div>
+          <button id="close-sidebar-btn" type="button" class="btn btn-ghost hidden" style="width:28px;height:28px;padding:0;" aria-label="Tutup navigasi">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <button id="sidebar-cta-btn" type="button" class="btn btn-primary trans" style="width:100%;">
+          <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+          <span>Catat trade</span>
+        </button>
+
+        <div class="nav-group-label">Ruang kerja</div>
+        <nav class="nav-list" aria-label="Navigasi utama">
+          <button type="button" data-nav="kalender" class="nav-item trans">
+            <span class="flex-row">
+              <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+              <span>Kalender</span>
+            </span>
+          </button>
+          <button type="button" data-nav="backtest" class="nav-item trans">
+            <span class="flex-row">
+              <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+              <span>Backtest aturan</span>
+            </span>
+            <span id="sidebar-rule-count" class="mono tnum text-muted" style="font-size:11px;">0</span>
+          </button>
+          <button type="button" data-nav="jurnal" class="nav-item trans">
+            <span class="flex-row">
+              <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+              <span>Buku jurnal</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Book Summary + Security & Lock -->
+      <div class="sidebar-footer">
+        <div class="sidebar-summary">
+          <div class="flex-between" style="margin-bottom:4px;">
+            <span style="font-size:12px;" class="text-secondary">Saldo buku</span>
+            <span id="sidebar-total-trades" class="mono tnum text-muted" style="font-size:11px;">0 trade</span>
+          </div>
+          <div id="sidebar-total-pnl" class="mono tnum text-win" style="font-size:16px;font-weight:500;">+$0</div>
+          <div class="flex-between" style="margin-top:4px;font-size:12px;">
+            <span class="text-muted">Winrate</span>
+            <span id="sidebar-total-wr" class="mono tnum text-primary">0%</span>
+          </div>
+        </div>
+
+        <div class="nav-list">
+          <button id="open-security-btn" type="button" class="nav-item trans">
+            <span class="flex-row">
+              <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <span>Keamanan & data</span>
+            </span>
+          </button>
+          <button id="lock-now-btn" type="button" class="nav-item trans">
+            <span class="flex-row">
+              <span class="ico-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <span>Kunci layar</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <main class="main-area">
+      <div id="app-content" class="main-container"></div>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       MODAL DIALOG (TRADE FORM & SECURITY SETTINGS)
+       ========================================================================= -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modal-title" style="margin:0;font-size:15px;font-weight:500;" class="text-primary">Dialog</h2>
+        <button id="modal-close-btn" type="button" class="btn btn-ghost" style="width:32px;height:32px;padding:0;" aria-label="Tutup dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       FULLSCREEN PROOF IMAGE LIGHTBOX
+       ========================================================================= -->
+  <div id="lightbox" class="hidden" role="dialog" aria-modal="true" aria-label="Penampil bukti gambar">
+    <div class="lb-header">
+      <div class="flex-row" style="min-width:0;gap:12px;">
+        <span id="lb-title" class="mono" style="font-size:13px;font-weight:500;color:#F0DFC1;"></span>
+        <span id="lb-status-wrap"></span>
+        <span id="lb-prices" class="mono tnum" style="font-size:12px;color:#CFAC7F;"></span>
+      </div>
+      <div class="flex-row">
+        <a id="lb-download-btn" download="bukti-trade.jpg" class="lb-btn trans">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Unduh</span>
+        </a>
+        <button id="lb-close-btn" type="button" class="lb-btn trans">
+          <span>Tutup</span>
+          <span class="mono" style="font-size:10px;opacity:0.7;">Esc</span>
+        </button>
+      </div>
+    </div>
+    <div class="lb-stage">
+      <button id="lb-prev-btn" type="button" class="lb-nav-btn trans" style="left:20px;" aria-label="Gambar sebelumnya">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <img id="lb-img" src="" alt="Bukti transaksi" />
+      <button id="lb-next-btn" type="button" class="lb-nav-btn trans" style="right:20px;" aria-label="Gambar berikutnya">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div class="lb-footer">
+      <span id="lb-caption" style="color:#F0DFC1;"></span>
+      <span id="lb-counter" class="mono tnum">1 / 1</span>
+    </div>
+  </div>
+
+  <!-- Quiet Toast -->
+  <div id="toast" class="hidden"><span id="toast-msg"></span></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DATA_KEY = 'lembar_journal_data_v3';
+      const AUTH_KEY = 'lembar_auth_v1';
+      const UNLOCK_SESSION_KEY = 'lembar_unlocked_session_v1';
+      const UNLOCK_LOCAL_KEY = 'lembar_unlocked_local_v1';
+
+      const MONTHS_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const MONTHS_SHORT_ID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      const DAYS_FULL_ID = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+      const DEFAULT_INSTRUMENTS = ['XAUUSD', 'EURUSD', 'NAS100', 'GBPUSD', 'USDJPY', 'BTCUSD'];
+      const TIMEFRAMES = ['W', 'D', 'H4', 'H1', 'm30', 'm15'];
+      const TF_WEIGHT = { m15: 1, m30: 2, H1: 3, H4: 4, D: 5, W: 6 };
+
+      // =========================================================================
+      // SVG ICONS (LUCIDE 16px, STROKE 1.5)
+      // =========================================================================
+      const ICONS = {
+        lock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+        eye: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+        eyeOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+        chevL: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+        chevR: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+        image: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+        trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+        upload: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>'
+      };
+
+      // =========================================================================
+      // CRYPTO HASH & IMAGE COMPRESSION
+      // =========================================================================
+      async function hashPassword(text) {
+        const input = String(text || '');
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+          try {
+            const bytes = new TextEncoder().encode(input);
+            const buf = await window.crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+          } catch (e) {}
+        }
+        let h1 = 0xdeadbeef ^ input.length;
+        let h2 = 0x41c6ce57 ^ input.length;
+        for (let i = 0; i < input.length; i++) {
+          const ch = input.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+      }
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Format gambar tidak didukung'));
+            img.onload = () => {
+              const maxDim = 1200;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#F6F0E4';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+              const sizeKb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+              const baseName = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 48);
+              resolve({
+                id: 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                dataUrl,
+                caption: baseName || 'Bukti transaksi',
+                sizeKb
+              });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // =========================================================================
+      // PRICE FORMATTING & TRADE METRICS ENGINE
+      // =========================================================================
+      function getPriceDecimals(instrument) {
+        const inst = String(instrument || '').toUpperCase();
+        if (inst.includes('JPY')) return 3;
+        if (/EUR|GBP|AUD|NZD|CHF|CAD/.test(inst) && !/XAU|BTC|ETH|NAS|US30|SPX/.test(inst)) return 5;
+        return 2;
+      }
+
+      function fmtPrice(val, instrument) {
+        if (val === null || val === undefined || val === '' || isNaN(Number(val))) return '—';
+        return Number(val).toFixed(getPriceDecimals(instrument));
+      }
+
+      function fmtDistance(dist, instrument) {
+        if (dist === null || dist === undefined || isNaN(Number(dist))) return '—';
+        const d = Math.abs(Number(dist));
+        const dec = getPriceDecimals(instrument);
+        if (dec === 5) return (d * 10000).toFixed(1) + ' pip';
+        if (dec === 3) return (d * 100).toFixed(1) + ' pip';
+        return d.toFixed(2) + ' pt';
+      }
+
+      function computeTradeMetrics(t) {
+        const isWin = t.status === 'Win';
+        const risk = Math.abs(Number(t.risk) || 0);
+
+        if (t.mode === 'price') {
+          const entry = Number(t.entry);
+          const sl = Number(t.sl);
+          const tp = Number(t.tp);
+          const valid = !isNaN(entry) && !isNaN(sl) && !isNaN(tp) && entry !== sl;
+          const slDist = valid ? Math.abs(entry - sl) : null;
+          const tpDist = valid ? Math.abs(tp - entry) : null;
+          const rr = (valid && slDist > 0) ? (tpDist / slDist) : null;
+          const exitPrice = isWin ? tp : sl;
+          const pnl = isWin ? (rr !== null ? risk * rr : 0) : -risk;
+          const realizedR = isWin ? (rr !== null ? rr : 0) : -1;
+          return { slDist, tpDist, rr, exitPrice, pnl, realizedR };
+        }
+
+        const hasRR = t.manualRR !== '' && t.manualRR !== null && t.manualRR !== undefined && !isNaN(Number(t.manualRR));
+        const hasPnl = t.manualPnl !== '' && t.manualPnl !== null && t.manualPnl !== undefined && !isNaN(Number(t.manualPnl));
+        const absPnl = hasPnl ? Math.abs(Number(t.manualPnl)) : null;
+
+        let rr = hasRR ? Math.abs(Number(t.manualRR)) : null;
+        if (rr === null && absPnl !== null && risk > 0) rr = absPnl / risk;
+
+        const pnl = isWin
+          ? (absPnl !== null ? absPnl : (rr !== null ? risk * rr : 0))
+          : (absPnl !== null ? -absPnl : -risk);
+
+        let realizedR = null;
+        if (isWin) {
+          realizedR = hasRR ? Math.abs(Number(t.manualRR)) : (risk > 0 ? pnl / risk : null);
+        } else {
+          realizedR = (risk > 0 && pnl !== 0) ? (pnl / risk) : -1;
+        }
+
+        return { slDist: null, tpDist: null, rr, exitPrice: null, pnl, realizedR };
+      }
+
+      function calcStats(trades) {
+        const list = Array.isArray(trades) ? trades : [];
+        const n = list.length;
+        let wins = 0, losses = 0, totalUsd = 0, totalR = 0, rCount = 0, rrSum = 0, rrCount = 0, grossWin = 0, grossLoss = 0;
+
+        const chronological = [...list].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+        let curW = 0, curL = 0, maxW = 0, maxL = 0;
+
+        chronological.forEach(t => {
+          const m = computeTradeMetrics(t);
+          if (t.status === 'Win') {
+            wins++; curW++; curL = 0;
+            if (curW > maxW) maxW = curW;
+          } else {
+            losses++; curL++; curW = 0;
+            if (curL > maxL) maxL = curL;
+          }
+          totalUsd += m.pnl;
+          if (m.pnl > 0) grossWin += m.pnl;
+          else if (m.pnl < 0) grossLoss += Math.abs(m.pnl);
+
+          if (m.realizedR !== null && !isNaN(m.realizedR)) { totalR += m.realizedR; rCount++; }
+          if (m.rr !== null && !isNaN(m.rr)) { rrSum += m.rr; rrCount++; }
+        });
+
+        const winrate = n > 0 ? (wins / n) * 100 : 0;
+        const avgRR = rrCount > 0 ? rrSum / rrCount : null;
+        const expUsd = n > 0 ? totalUsd / n : 0;
+        const expR = rCount > 0 ? totalR / rCount : 0;
+        const pf = grossLoss > 0 ? (grossWin / grossLoss) : (grossWin > 0 ? Infinity : 0);
+
+        return { n, wins, losses, winrate, totalUsd, totalR, avgRR, expUsd, expR, pf, maxW, maxL };
+      }
+
+      // =========================================================================
+      // SEED DATA & SAMPLE EXECUTION SLIPS (WARM PARCHMENT STYLE)
+      // =========================================================================
+      function createSampleSlip(opts) {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 760;
+          canvas.height = 460;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return null;
+
+          ctx.fillStyle = '#F0DFC1';
+          ctx.fillRect(0, 0, 760, 460);
+
+          ctx.fillStyle = '#FCF9F2';
+          ctx.strokeStyle = 'rgba(31,49,35,0.16)';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(36, 36, 688, 388);
+          ctx.strokeRect(36, 36, 688, 388);
+
+          ctx.fillStyle = '#1F3123';
+          ctx.fillRect(36, 36, 688, 8);
+
+          ctx.fillStyle = '#647267';
+          ctx.font = '500 13px monospace';
+          ctx.fillText('Slip konfirmasi eksekusi · Arsip Lembar', 64, 82);
+
+          ctx.fillStyle = '#1F3123';
+          ctx.font = '600 26px monospace';
+          ctx.fillText(`${opts.instrument}  ${opts.direction}  [${opts.timeframe}]`, 64, 128);
+
+          const isWin = opts.status === 'Win';
+          ctx.fillStyle = isWin ? '#276342' : '#A53F35';
+          ctx.font = '600 18px monospace';
+          ctx.fillText(isWin ? 'Win · Kena TP' : 'Lose · Kena SL', 524, 126);
+
+          ctx.strokeStyle = '#CFAC7F';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(64, 152);
+          ctx.lineTo(696, 152);
+          ctx.stroke();
+
+          const rows = [
+            ['Tanggal & sesi', `${opts.date} · ${opts.session}`],
+            ['Harga Entry', opts.entry],
+            ['Stop Loss (SL)', opts.sl],
+            ['Take Profit (TP)', opts.tp],
+            ['Harga keluar', opts.exit],
+            ['Hasil bersih', opts.pnl]
+          ];
+
+          rows.forEach((r, idx) => {
+            const y = 196 + idx * 36;
+            ctx.fillStyle = '#647267';
+            ctx.font = '400 14px monospace';
+            ctx.fillText(r[0], 64, y);
+            ctx.fillStyle = idx === 5 ? (isWin ? '#276342' : '#A53F35') : '#1F3123';
+            ctx.font = '500 15px monospace';
+            ctx.fillText(r[1], 360, y);
+          });
+
+          ctx.fillStyle = '#647267';
+          ctx.font = '400 12px monospace';
+          ctx.fillText(`Tiket #${opts.ticket} · Bukti contoh tersimpan lokal`, 64, 404);
+
+          return canvas.toDataURL('image/jpeg', 0.84);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function createSeedData() {
+        const slip1 = createSampleSlip({
+          instrument: 'XAUUSD', direction: 'Buy', timeframe: 'H4', status: 'Win',
+          date: '15 Des 2026 14:10', session: 'London',
+          entry: '2674.20', sl: '2667.80', tp: '2692.10', exit: '2692.10',
+          pnl: '+$280 (+2.80R)', ticket: '884102'
+        });
+        const slip2 = createSampleSlip({
+          instrument: 'EURUSD', direction: 'Sell', timeframe: 'm30', status: 'Lose',
+          date: '08 Des 2026 15:25', session: 'London',
+          entry: '1.08420', sl: '1.08560', tp: '1.08180', exit: '1.08560',
+          pnl: '-$100 (-1.00R)', ticket: '881944'
+        });
+
+        const rules = [
+          { id: 'R-01', name: 'Harga mengambil likuiditas sesi Asia', type: 'checklist', filterActive: false },
+          { id: 'R-02', name: 'Konfirmasi struktur di M15', type: 'checklist', filterActive: false },
+          { id: 'R-03', name: 'Tidak entry 15 menit sebelum berita merah', type: 'checklist', filterActive: false },
+          { id: 'R-04', name: 'Rasio RR >= 1.50', type: 'auto', param: 'rr', operator: '>=', value: '1.50', filterActive: false },
+          { id: 'R-05', name: 'Eksekusi di H1 ke atas (TF >= H1)', type: 'auto', param: 'timeframe', operator: '>=', value: 'H1', filterActive: false }
+        ];
+
+        const trades = [
+          { id: 'tr-01', date: '2026-12-01', time: '14:15', instrument: 'XAUUSD', timeframe: 'H4', session: 'London', direction: 'Buy', mode: 'price', entry: 2648.50, sl: 2641.00, tp: 2666.50, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Sweep low Asia bersih, target di high sesi sebelumnya' },
+          { id: 'tr-02', date: '2026-12-02', time: '20:30', instrument: 'NAS100', timeframe: 'H1', session: 'New York', direction: 'Buy', mode: 'price', entry: 21380.5, sl: 21330.5, tp: 21495.5, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Pullback pembukaan New York ke zona diskon' },
+          { id: 'tr-03', date: '2026-12-03', time: '14:40', instrument: 'GBPUSD', timeframe: 'D', session: 'London', direction: 'Sell', mode: 'price', entry: 1.27450, sl: 1.27610, tp: 1.27110, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Penolakan bersih di area supply H4' },
+          { id: 'tr-04', date: '2026-12-04', time: '09:45', instrument: 'USDJPY', timeframe: 'm15', session: 'Asia', direction: 'Sell', mode: 'price', entry: 151.420, sl: 151.720, tp: 151.060, risk: 100, status: 'Lose', rules: { 'R-01': false, 'R-02': false, 'R-03': true }, images: [], notes: 'Range Asia sempit, struktur belum patah' },
+          { id: 'tr-05', date: '2026-12-05', time: '21:10', instrument: 'BTCUSD', timeframe: 'W', session: 'New York', direction: 'Buy', mode: 'manual', manualRR: 1.80, manualPnl: 180, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Momentum breakout akhir pekan mengikuti indeks' },
+          { id: 'tr-06', date: '2026-12-08', time: '15:25', instrument: 'EURUSD', timeframe: 'm30', session: 'London', direction: 'Sell', mode: 'price', entry: 1.08420, sl: 1.08560, tp: 1.08180, risk: 100, status: 'Lose', rules: { 'R-01': false, 'R-02': true, 'R-03': true }, images: slip2 ? [{ id: 'seed-img-2', dataUrl: slip2, caption: 'Slip eksekusi broker', sizeKb: 42 }] : [], notes: 'Stop loss tersentuh sebelum harga melanjutkan turun' },
+          { id: 'tr-07', date: '2026-12-09', time: '14:20', instrument: 'XAUUSD', timeframe: 'H1', session: 'London', direction: 'Buy', mode: 'price', entry: 2661.20, sl: 2654.80, tp: 2674.00, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Disiplin menunggu penutupan candle M15' },
+          { id: 'tr-08', date: '2026-12-10', time: '20:40', instrument: 'NAS100', timeframe: 'm15', session: 'New York', direction: 'Sell', mode: 'price', entry: 21490.0, sl: 21540.0, tp: 21420.0, risk: 100, status: 'Lose', rules: { 'R-01': false, 'R-02': true, 'R-03': false }, images: [], notes: 'Terkena lonjakan volatilitas rilis data ekonomi' },
+          { id: 'tr-09', date: '2026-12-11', time: '14:50', instrument: 'GBPUSD', timeframe: 'H4', session: 'London', direction: 'Buy', mode: 'price', entry: 1.26980, sl: 1.26830, tp: 1.27310, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Setup sesuai rencana harian tanpa ragu' },
+          { id: 'tr-10', date: '2026-12-11', time: '21:15', instrument: 'BTCUSD', timeframe: 'm30', session: 'New York', direction: 'Sell', mode: 'manual', manualRR: '', manualPnl: 135, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Tutup manual di area likuiditas tanpa RR baku' },
+          { id: 'tr-11', date: '2026-12-12', time: '14:30', instrument: 'EURUSD', timeframe: 'H1', session: 'London', direction: 'Sell', mode: 'price', entry: 1.08510, sl: 1.08660, tp: 1.08210, risk: 120, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Tekanan jual konsisten sepanjang sesi London' },
+          { id: 'tr-12', date: '2026-12-14', time: '20:20', instrument: 'USDJPY', timeframe: 'm15', session: 'New York', direction: 'Buy', mode: 'price', entry: 152.100, sl: 151.780, tp: 152.520, risk: 100, status: 'Lose', rules: { 'R-01': true, 'R-02': false, 'R-03': true }, images: [], notes: 'Entry terlalu dini sebelum konfirmasi M15' },
+          { id: 'tr-13', date: '2026-12-15', time: '14:10', instrument: 'XAUUSD', timeframe: 'H4', session: 'London', direction: 'Buy', mode: 'price', entry: 2674.20, sl: 2667.80, tp: 2692.10, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: slip1 ? [{ id: 'seed-img-1', dataUrl: slip1, caption: 'Slip eksekusi broker', sizeKb: 44 }] : [], notes: 'Sweep low sesi Asia lalu ekspansi kuat di London' },
+          { id: 'tr-14', date: '2026-12-15', time: '20:35', instrument: 'NAS100', timeframe: 'D', session: 'New York', direction: 'Buy', mode: 'price', entry: 21545.0, sl: 21495.0, tp: 21635.0, risk: 100, status: 'Win', rules: { 'R-01': true, 'R-02': true, 'R-03': true }, images: [], notes: 'Kelanjutan tren indeks dengan risiko terukur' }
+        ];
+
+        return { rules, trades };
+      }
+
+      // =========================================================================
+      // STORAGE & STATE
+      // =========================================================================
+      function loadAuth() {
+        try {
+          const raw = localStorage.getItem(AUTH_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+
+      function saveAuth(obj) {
+        try { localStorage.setItem(AUTH_KEY, JSON.stringify(obj)); } catch (e) {}
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(DATA_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.trades) && Array.isArray(parsed.rules)) {
+              parsed.trades.forEach(t => {
+                if (!Array.isArray(t.images)) t.images = [];
+                if (!t.timeframe || !TIMEFRAMES.includes(t.timeframe)) t.timeframe = 'H1';
+              });
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        const seed = createSeedData();
+        saveData(seed);
+        return seed;
+      }
+
+      function saveData(next = data) {
+        try {
+          localStorage.setItem(DATA_KEY, JSON.stringify(next));
+          return true;
+        } catch (e) {
+          showToast('Penyimpanan penuh, kurangi jumlah gambar bukti');
+          return false;
+        }
+      }
+
+      let auth = loadAuth();
+      let data = loadData();
+      let isUnlocked = false;
+      let idleTimer = null;
+
+      const ui = {
+        activeView: 'kalender',
+        calYear: 2026,
+        calMonth: 11,
+        selectedDate: '2026-12-15',
+        calInstrument: 'ALL',
+        calTimeframe: 'ALL',
+        calUnit: 'USD',
+        btLogic: 'AND',
+        btInst: 'ALL',
+        btSession: 'ALL',
+        btTab: 'samples',
+        showRuleForm: false,
+        ruleFormType: 'checklist',
+        ruleFormParam: 'rr',
+        jSearch: '',
+        jStatus: 'ALL',
+        jInstrument: 'ALL',
+        jTimeframe: 'ALL',
+        jProof: 'ALL',
+        jRule: 'ALL',
+        selectedJournalId: data.trades.find(t => t.date === '2026-12-15')?.id || data.trades[0]?.id || null,
+        pendingDeleteId: null
+      };
+
+      // =========================================================================
+      // FORMATTERS
+      // =========================================================================
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+      }
+
+      function fmtUSD(val, showSign = true) {
+        const num = Number(val) || 0;
+        const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        if (num > 0.001) return (showSign ? '+$' : '$') + abs;
+        if (num < -0.001) return '-$' + abs;
+        return '$0';
+      }
+
+      function fmtR(val, showSign = true) {
+        if (val === null || val === undefined || isNaN(Number(val))) return '—';
+        const num = Number(val);
+        const abs = Math.abs(num).toFixed(2);
+        if (num > 0.001) return (showSign ? '+' : '') + abs + 'R';
+        if (num < -0.001) return '-' + abs + 'R';
+        return '0.00R';
+      }
+
+      function fmtRRRatio(rr) {
+        if (rr === null || rr === undefined || isNaN(Number(rr))) return '—';
+        return '1 : ' + Number(rr).toFixed(2);
+      }
+
+      function fmtPct(val) {
+        return isFinite(val) ? Math.round(val) + '%' : '0%';
+      }
+
+      function fmtDateShort(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        return `${String(d).padStart(2, '0')} ${MONTHS_SHORT_ID[m - 1]} ${y}`;
+      }
+
+      function fmtDateFull(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return `${DAYS_FULL_ID[dt.getDay()]}, ${d} ${MONTHS_SHORT_ID[m - 1]} ${y}`;
+      }
+
+      function getDayName(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        return DAYS_FULL_ID[new Date(y, m - 1, d).getDay()];
+      }
+
+      function toIsoDate(y, m, d) {
+        return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+
+      function valColor(val) {
+        if (val > 0.001) return 'text-win';
+        if (val < -0.001) return 'text-lose';
+        return 'text-secondary';
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function getAllInstruments() {
+        const set = new Set(DEFAULT_INSTRUMENTS);
+        data.trades.forEach(t => { if (t.instrument) set.add(t.instrument); });
+        return Array.from(set);
+      }
+
+      // =========================================================================
+      // RULE EVALUATION ENGINE
+      // =========================================================================
+      function evaluateRule(rule, trade) {
+        if (rule.type === 'checklist') {
+          return Boolean(trade.rules && trade.rules[rule.id] === true);
+        }
+        const m = computeTradeMetrics(trade);
+        const op = rule.operator;
+        const target = String(rule.value || '').trim();
+
+        if (rule.param === 'rr') {
+          if (m.rr === null) return false;
+          const num = parseFloat(target);
+          if (isNaN(num)) return false;
+          if (op === '>=') return m.rr >= num;
+          if (op === '<=') return m.rr <= num;
+          if (op === '>') return m.rr > num;
+          if (op === '<') return m.rr < num;
+          return false;
+        }
+        if (rule.param === 'risk') {
+          const rk = Number(trade.risk) || 0;
+          const num = parseFloat(target);
+          if (isNaN(num)) return false;
+          if (op === '>=') return rk >= num;
+          if (op === '<=') return rk <= num;
+          if (op === '>') return rk > num;
+          if (op === '<') return rk < num;
+          return false;
+        }
+        if (rule.param === 'instrument') {
+          const v = String(trade.instrument || '').toUpperCase();
+          const t = target.toUpperCase();
+          return op === '=' ? v === t : v !== t;
+        }
+        if (rule.param === 'timeframe') {
+          const tf = trade.timeframe || 'H1';
+          const wTrade = TF_WEIGHT[tf] || 3;
+          const wTarget = TF_WEIGHT[target] || 3;
+          if (op === '=') return tf === target;
+          if (op === '!=') return tf !== target;
+          if (op === '>=') return wTrade >= wTarget;
+          if (op === '<=') return wTrade <= wTarget;
+          return false;
+        }
+        if (rule.param === 'session') return op === '=' ? trade.session === target : trade.session !== target;
+        if (rule.param === 'direction') return op === '=' ? trade.direction === target : trade.direction !== target;
+        if (rule.param === 'mode') {
+          const label = trade.mode === 'price' ? 'Harga Entry/SL/TP' : 'RR Manual';
+          return op === '=' ? (label === target) : (label !== target);
+        }
+        if (rule.param === 'proof') {
+          const hasImg = Array.isArray(trade.images) && trade.images.length > 0;
+          const wantHas = target === 'Ada bukti';
+          return op === '=' ? (hasImg === wantHas) : (hasImg !== wantHas);
+        }
+        if (rule.param === 'day') {
+          const dName = getDayName(trade.date);
+          return op === '=' ? (dName === target) : (dName !== target);
+        }
+        return false;
+      }
+
+      function passesBacktestFilters(trade) {
+        if (ui.btInst !== 'ALL' && trade.instrument !== ui.btInst) return false;
+        if (ui.btSession !== 'ALL' && trade.session !== ui.btSession) return false;
+        const activeRules = data.rules.filter(r => r.filterActive);
+        if (activeRules.length === 0) return true;
+        return ui.btLogic === 'AND'
+          ? activeRules.every(r => evaluateRule(r, trade))
+          : activeRules.some(r => evaluateRule(r, trade));
+      }
+
+      function nextRuleCode() {
+        let maxNum = 0;
+        data.rules.forEach(r => {
+          const m = /^R-(\d+)$/.exec(r.id);
+          if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+        });
+        return 'R-' + String(maxNum + 1).padStart(2, '0');
+      }
+
+      // =========================================================================
+      // SECURITY GATE & IDLE AUTO-LOCK
+      // =========================================================================
+      function checkInitialUnlock() {
+        if (!auth || !auth.hash) {
+          lockApp(false);
+          return;
+        }
+        const requireOnReload = auth.requireOnReload !== false;
+        const already = requireOnReload
+          ? sessionStorage.getItem(UNLOCK_SESSION_KEY) === '1'
+          : (sessionStorage.getItem(UNLOCK_SESSION_KEY) === '1' || localStorage.getItem(UNLOCK_LOCAL_KEY) === '1');
+
+        if (already) unlockApp();
+        else lockApp(false);
+      }
+
+      function unlockApp() {
+        isUnlocked = true;
+        sessionStorage.setItem(UNLOCK_SESSION_KEY, '1');
+        if (auth && auth.requireOnReload === false) localStorage.setItem(UNLOCK_LOCAL_KEY, '1');
+        document.getElementById('lock-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        resetIdleTimer();
+        renderApp();
+      }
+
+      function lockApp(notify = true) {
+        isUnlocked = false;
+        sessionStorage.removeItem(UNLOCK_SESSION_KEY);
+        localStorage.removeItem(UNLOCK_LOCAL_KEY);
+        clearTimeout(idleTimer);
+        closeModal();
+        closeLightbox();
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('lock-screen').classList.remove('hidden');
+        renderLockScreen();
+        if (notify) showToast('Layar dikunci');
+      }
+
+      function resetIdleTimer() {
+        clearTimeout(idleTimer);
+        if (!isUnlocked || !auth || !auth.idleMinutes || auth.idleMinutes <= 0) return;
+        idleTimer = setTimeout(() => {
+          if (isUnlocked) lockApp(true);
+        }, auth.idleMinutes * 60 * 1000);
+      }
+
+      ['mousemove', 'keydown', 'click', 'touchstart'].forEach(evt => {
+        document.addEventListener(evt, () => {
+          if (isUnlocked) resetIdleTimer();
+        }, { passive: true });
+      });
+
+      function renderLockScreen(errorMsg = '', confirmReset = false) {
+        const card = document.getElementById('lock-card-content');
+        const hasAuth = Boolean(auth && auth.hash);
+
+        if (!hasAuth) {
+          card.innerHTML = `
+            <div class="flex-row" style="margin-bottom:20px;gap:10px;">
+              <span class="ico-box" style="color:var(--accent);">${ICONS.lock}</span>
+              <div>
+                <div class="brand-title">Lembar</div>
+                <div style="font-size:12px;" class="text-muted">Buat kata sandi akses</div>
+              </div>
+            </div>
+
+            <p style="margin:0 0 20px;font-size:13px;" class="text-secondary">
+              Lindungi buku jurnal dan arsip bukti transaksi dengan kata sandi lokal sebelum membuka lembar kerja
+            </p>
+
+            <form id="setup-pw-form" class="flex-col" style="gap:16px;">
+              <div>
+                <label class="label" for="setup-pw">Kata sandi baru (minimal 4 karakter)</label>
+                <div class="pw-field-wrap">
+                  <input id="setup-pw" type="password" class="input" required minlength="4" autocomplete="new-password" autofocus placeholder="Masukkan kata sandi" />
+                  <button type="button" class="pw-eye-btn trans" data-toggle-pw="setup-pw" aria-label="Tampilkan sandi">${ICONS.eye}</button>
+                </div>
+              </div>
+              <div>
+                <label class="label" for="setup-pw2">Konfirmasi kata sandi</label>
+                <div class="pw-field-wrap">
+                  <input id="setup-pw2" type="password" class="input" required minlength="4" autocomplete="new-password" placeholder="Ulangi kata sandi" />
+                  <button type="button" class="pw-eye-btn trans" data-toggle-pw="setup-pw2" aria-label="Tampilkan sandi">${ICONS.eye}</button>
+                </div>
+              </div>
+              <div>
+                <label class="label" for="setup-hint">Petunjuk sandi (opsional)</label>
+                <input id="setup-hint" type="text" class="input" placeholder="Contoh: Tahun lahir + kode instrumen" />
+              </div>
+
+              ${errorMsg ? `<div style="font-size:12px;padding:8px 12px;border-radius:8px;background:var(--lose-tint);border:1px solid var(--lose-border);" class="text-lose">${escapeHtml(errorMsg)}</div>` : ''}
+
+              <button type="submit" class="btn btn-primary trans" style="width:100%;">Simpan dan buka lembar</button>
+            </form>
+
+            <div style="margin-top:16px;padding-top:16px;text-align:center;" class="divider-t">
+              <button type="button" id="quick-demo-pw-btn" style="font-size:12px;" class="text-accent trans">
+                Pakai sandi cepat 1234 untuk coba dulu
+              </button>
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="flex-row" style="margin-bottom:20px;gap:10px;">
+              <span class="ico-box" style="color:var(--accent);">${ICONS.lock}</span>
+              <div>
+                <div class="brand-title">Lembar</div>
+                <div style="font-size:12px;" class="text-muted">Akses terkunci</div>
+              </div>
+            </div>
+
+            <form id="unlock-pw-form" class="flex-col" style="gap:16px;">
+              <div>
+                <label class="label" for="unlock-pw">Kata sandi</label>
+                <div class="pw-field-wrap">
+                  <input id="unlock-pw" type="password" class="input" required autocomplete="current-password" autofocus placeholder="Masukkan kata sandi" />
+                  <button type="button" class="pw-eye-btn trans" data-toggle-pw="unlock-pw" aria-label="Tampilkan sandi">${ICONS.eye}</button>
+                </div>
+              </div>
+
+              ${auth.hint ? `<div style="font-size:12px;" class="text-muted">Petunjuk: <span class="text-secondary">${escapeHtml(auth.hint)}</span></div>` : ''}
+              ${errorMsg ? `<div style="font-size:12px;padding:8px 12px;border-radius:8px;background:var(--lose-tint);border:1px solid var(--lose-border);" class="text-lose">${escapeHtml(errorMsg)}</div>` : ''}
+
+              <button type="submit" class="btn btn-primary trans" style="width:100%;">Buka akses</button>
+            </form>
+
+            <div style="margin-top:16px;padding-top:16px;" class="divider-t">
+              ${!confirmReset ? `
+                <div style="text-align:center;">
+                  <button type="button" id="forgot-pw-btn" style="font-size:12px;" class="text-muted trans">Lupa sandi? Reset brankas</button>
+                </div>
+              ` : `
+                <div style="padding:12px;border-radius:8px;background:var(--bg-raised);border:1px solid var(--lose-border);font-size:12px;">
+                  <div class="text-primary" style="font-weight:500;margin-bottom:4px;">Konfirmasi reset brankas</div>
+                  <div class="text-secondary" style="margin-bottom:12px;">Reset akan menghapus kata sandi dan seluruh data jurnal lokal agar tetap aman</div>
+                  <div class="flex-row" style="justify-content:flex-end;">
+                    <button type="button" id="cancel-vault-reset" class="btn btn-ghost btn-sm">Batal</button>
+                    <button type="button" id="confirm-vault-reset" class="btn btn-danger-ghost btn-sm" style="border:1px solid var(--lose-border);">Hapus & reset</button>
+                  </div>
+                </div>
+              `}
+            </div>
+          `;
+        }
+
+        const firstInput = card.querySelector('input');
+        if (firstInput) setTimeout(() => firstInput.focus(), 20);
+      }
+
+      document.getElementById('lock-screen').addEventListener('click', async (e) => {
+        const eyeBtn = e.target.closest('[data-toggle-pw]');
+        if (eyeBtn) {
+          const inp = document.getElementById(eyeBtn.dataset.togglePw);
+          if (inp) {
+            const isPw = inp.type === 'password';
+            inp.type = isPw ? 'text' : 'password';
+            eyeBtn.innerHTML = isPw ? ICONS.eyeOff : ICONS.eye;
+          }
+          return;
+        }
+        if (e.target.closest('#quick-demo-pw-btn')) {
+          const hash = await hashPassword('1234');
+          auth = { hash, hint: 'Sandi cepat 1234', idleMinutes: 15, requireOnReload: true };
+          saveAuth(auth);
+          unlockApp();
+          showToast('Sandi cepat 1234 aktif, dapat diubah di Keamanan');
+          return;
+        }
+        if (e.target.closest('#forgot-pw-btn')) { renderLockScreen('', true); return; }
+        if (e.target.closest('#cancel-vault-reset')) { renderLockScreen('', false); return; }
+        if (e.target.closest('#confirm-vault-reset')) {
+          localStorage.removeItem(AUTH_KEY);
+          localStorage.removeItem(DATA_KEY);
+          localStorage.removeItem(UNLOCK_LOCAL_KEY);
+          sessionStorage.removeItem(UNLOCK_SESSION_KEY);
+          auth = null;
+          data = createSeedData();
+          saveData(data);
+          renderLockScreen('', false);
+          showToast('Brankas direset');
+          return;
+        }
+      });
+
+      document.getElementById('lock-screen').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (e.target.id === 'setup-pw-form') {
+          const p1 = document.getElementById('setup-pw').value;
+          const p2 = document.getElementById('setup-pw2').value;
+          const hint = document.getElementById('setup-hint').value.trim();
+          if (p1.length < 4) { renderLockScreen('Kata sandi minimal 4 karakter'); return; }
+          if (p1 !== p2) { renderLockScreen('Konfirmasi kata sandi tidak cocok'); return; }
+          const hash = await hashPassword(p1);
+          auth = { hash, hint, idleMinutes: 15, requireOnReload: true };
+          saveAuth(auth);
+          unlockApp();
+          showToast('Kata sandi akses tersimpan');
+        } else if (e.target.id === 'unlock-pw-form') {
+          const pw = document.getElementById('unlock-pw').value;
+          const hash = await hashPassword(pw);
+          if (auth && hash === auth.hash) unlockApp();
+          else renderLockScreen('Kata sandi tidak sesuai');
+        }
+      });
+
+      // =========================================================================
+      // SIDEBAR RENDER
+      // =========================================================================
+      function renderSidebar() {
+        document.querySelectorAll('.nav-item[data-nav]').forEach(btn => {
+          btn.classList.toggle('is-active', btn.dataset.nav === ui.activeView);
+        });
+
+        document.getElementById('sidebar-rule-count').textContent = data.rules.length;
+
+        const s = calcStats(data.trades);
+        document.getElementById('sidebar-total-trades').textContent = `${s.n} trade`;
+        const pnlEl = document.getElementById('sidebar-total-pnl');
+        pnlEl.textContent = fmtUSD(s.totalUsd);
+        pnlEl.className = `mono tnum ${valColor(s.totalUsd)}`;
+        document.getElementById('sidebar-total-wr').textContent = fmtPct(s.winrate);
+      }
+
+      // =========================================================================
+      // VIEW 1: KALENDER (QUIET 8-COLUMN MATRIX + SIMPLIFIED DAY DETAIL)
+      // =========================================================================
+      function getMonthTrades(year, month, instrument = 'ALL', timeframe = 'ALL') {
+        const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+        return data.trades.filter(t => {
+          if (!t.date.startsWith(prefix)) return false;
+          if (instrument !== 'ALL' && t.instrument !== instrument) return false;
+          if (timeframe !== 'ALL' && (t.timeframe || 'H1') !== timeframe) return false;
+          return true;
+        });
+      }
+
+      function renderKalenderView() {
+        const container = document.getElementById('app-content');
+        const monthTrades = getMonthTrades(ui.calYear, ui.calMonth, ui.calInstrument, ui.calTimeframe);
+        const s = calcStats(monthTrades);
+
+        const byDate = {};
+        monthTrades.forEach(t => {
+          if (!byDate[t.date]) byDate[t.date] = [];
+          byDate[t.date].push(t);
+        });
+
+        const firstDay = new Date(ui.calYear, ui.calMonth, 1);
+        const lastDay = new Date(ui.calYear, ui.calMonth + 1, 0);
+        const startOffset = (firstDay.getDay() + 6) % 7;
+        const totalDays = lastDay.getDate();
+
+        const weeks = [];
+        let curWeek = [];
+        for (let i = 0; i < startOffset; i++) curWeek.push(null);
+        for (let d = 1; d <= totalDays; d++) {
+          curWeek.push(d);
+          if (curWeek.length === 7) { weeks.push(curWeek); curWeek = []; }
+        }
+        if (curWeek.length > 0) {
+          while (curWeek.length < 7) curWeek.push(null);
+          weeks.push(curWeek);
+        }
+
+        const dayTrades = data.trades.filter(t => {
+          if (t.date !== ui.selectedDate) return false;
+          if (ui.calInstrument !== 'ALL' && t.instrument !== ui.calInstrument) return false;
+          if (ui.calTimeframe !== 'ALL' && (t.timeframe || 'H1') !== ui.calTimeframe) return false;
+          return true;
+        });
+        const ds = calcStats(dayTrades);
+        const instruments = ['ALL', ...getAllInstruments()];
+
+        container.innerHTML = `
+          <div class="page-header">
+            <div class="flex-row" style="gap:12px;flex-wrap:wrap;">
+              <h1 class="page-title">${MONTHS_ID[ui.calMonth]} ${ui.calYear}</h1>
+              <div class="segmented">
+                <button type="button" id="cal-prev-btn" class="segmented-btn trans" style="padding:0 8px;" aria-label="Bulan sebelumnya">${ICONS.chevL}</button>
+                <button type="button" id="cal-today-btn" class="segmented-btn trans">Desember</button>
+                <button type="button" id="cal-next-btn" class="segmented-btn trans" style="padding:0 8px;" aria-label="Bulan berikutnya">${ICONS.chevR}</button>
+              </div>
+            </div>
+
+            <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+              <select id="cal-inst-select" class="input" style="width:auto;min-width:144px;" aria-label="Filter instrumen">
+                ${instruments.map(inst => `<option value="${escapeHtml(inst)}" ${ui.calInstrument === inst ? 'selected' : ''}>${inst === 'ALL' ? 'Semua instrumen' : escapeHtml(inst)}</option>`).join('')}
+              </select>
+
+              <select id="cal-tf-select" class="input mono" style="width:auto;min-width:112px;" aria-label="Filter time frame">
+                <option value="ALL" ${ui.calTimeframe === 'ALL' ? 'selected' : ''}>Semua TF</option>
+                ${TIMEFRAMES.map(tf => `<option value="${tf}" ${ui.calTimeframe === tf ? 'selected' : ''}>${tf}</option>`).join('')}
+              </select>
+
+              <div class="segmented">
+                <button type="button" data-unit="USD" class="segmented-btn mono trans ${ui.calUnit === 'USD' ? 'is-active' : ''}">USD</button>
+                <button type="button" data-unit="R" class="segmented-btn mono trans ${ui.calUnit === 'R' ? 'is-active' : ''}">R</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Pure Tabular Metric Cards -->
+          <div class="metrics-4">
+            <div class="metric-card">
+              <div class="metric-label">Laba bersih</div>
+              <div class="metric-value tnum ${valColor(ui.calUnit === 'USD' ? s.totalUsd : s.totalR)}">
+                ${ui.calUnit === 'USD' ? fmtUSD(s.totalUsd) : fmtR(s.totalR)}
+              </div>
+              <div class="metric-sub tnum">${s.n} trade tercatat</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-label">Winrate</div>
+              <div class="metric-value tnum text-primary">${fmtPct(s.winrate)}</div>
+              <div class="metric-sub tnum">${s.wins} Win / ${s.n} Total</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-label">Rasio RR rata-rata</div>
+              <div class="metric-value tnum text-primary">${fmtRRRatio(s.avgRR)}</div>
+              <div class="metric-sub tnum">Ekspektansi ${ui.calUnit === 'USD' ? fmtUSD(s.expUsd) : fmtR(s.expR)}</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-label">Profit factor</div>
+              <div class="metric-value tnum text-primary">${s.pf === Infinity ? '∞' : s.pf.toFixed(2)}</div>
+              <div class="metric-sub tnum">Streak ${s.maxW}W · ${s.maxL}L</div>
+            </div>
+          </div>
+
+          <div class="split-12">
+            <!-- 8-Column Calendar Matrix -->
+            <div class="panel cal-grid-wrap">
+              <div class="cal-matrix">
+                <div class="cal-row">
+                  ${['Sen','Sel','Rab','Kam','Jum','Sab','Min','Minggu'].map((d, i) => `
+                    <div class="cal-head-cell" style="${i === 7 ? 'text-align:right;padding-right:8px;' : ''}">${d}</div>
+                  `).join('')}
+                </div>
+                <div class="flex-col" style="gap:8px;">
+                  ${weeks.map((week, wIdx) => {
+                    let wUsd = 0, wR = 0, wW = 0, wL = 0;
+                    const cells = week.map(day => {
+                      if (day === null) return `<div class="cal-cell is-outside" aria-hidden="true"></div>`;
+                      const iso = toIsoDate(ui.calYear, ui.calMonth, day);
+                      const list = byDate[iso] || [];
+                      const st = calcStats(list);
+                      const proofCount = list.reduce((acc, t) => acc + (t.images ? t.images.length : 0), 0);
+                      wUsd += st.totalUsd; wR += st.totalR; wW += st.wins; wL += st.losses;
+                      const isSel = ui.selectedDate === iso;
+                      const cls = list.length > 0 ? (st.totalUsd >= 0 ? 'is-win' : 'is-lose') : '';
+                      return `
+                        <button type="button" data-cal-date="${iso}" class="cal-cell trans ${cls} ${isSel ? 'is-selected' : ''}">
+                          <div class="flex-between" style="width:100%;">
+                            <span class="mono tnum" style="font-size:12px;color:${isSel ? 'var(--accent-ink)' : 'var(--text-secondary)'};font-weight:${isSel ? '600' : '400'};">${day}</span>
+                            <span class="flex-row" style="gap:4px;">
+                              ${proofCount > 0 ? `<span class="dot dot-accent" title="${proofCount} gambar bukti"></span>` : ''}
+                              ${list.length > 0 ? `<span class="mono tnum text-muted" style="font-size:10px;">${st.wins}W·${st.losses}L</span>` : ''}
+                            </span>
+                          </div>
+                          <div class="mono tnum ${list.length > 0 ? valColor(st.totalUsd) : 'text-muted'}" style="font-size:13px;font-weight:500;">
+                            ${list.length > 0 ? (ui.calUnit === 'USD' ? fmtUSD(st.totalUsd) : fmtR(st.totalR)) : ''}
+                          </div>
+                        </button>
+                      `;
+                    }).join('');
+
+                    const wCount = wW + wL;
+                    const summary = `
+                      <div class="cal-week-cell">
+                        <div class="flex-between">
+                          <span class="text-muted" style="font-size:11px;">M${wIdx + 1}</span>
+                          <span class="mono tnum text-muted" style="font-size:10px;">${wCount > 0 ? `${wW}W·${wL}L` : '0'}</span>
+                        </div>
+                        <div class="mono tnum ${wCount > 0 ? valColor(wUsd) : 'text-muted'}" style="font-size:13px;font-weight:500;">
+                          ${wCount > 0 ? (ui.calUnit === 'USD' ? fmtUSD(wUsd) : fmtR(wR)) : '—'}
+                        </div>
+                      </div>
+                    `;
+                    return `<div class="cal-row">${cells}${summary}</div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Panel: Simplified Day Detail -->
+            <div class="panel panel-pad">
+              <div class="flex-between divider-b" style="padding-bottom:16px;align-items:flex-start;">
+                <div>
+                  <div style="font-size:12px;margin-bottom:2px;" class="text-muted">Detail hari</div>
+                  <h2 style="margin:0;font-size:15px;font-weight:500;" class="text-primary">${fmtDateFull(ui.selectedDate)}</h2>
+                </div>
+                <div style="text-align:right;">
+                  <div class="mono tnum ${dayTrades.length > 0 ? valColor(ds.totalUsd) : 'text-muted'}" style="font-size:16px;font-weight:500;">
+                    ${dayTrades.length > 0 ? (ui.calUnit === 'USD' ? fmtUSD(ds.totalUsd) : fmtR(ds.totalR)) : '$0'}
+                  </div>
+                  <div class="mono tnum text-muted" style="font-size:11px;">${ds.wins} Win · ${ds.losses} Lose</div>
+                </div>
+              </div>
+
+              <div style="padding:16px 0;">
+                ${dayTrades.length === 0 ? `
+                  <div style="padding:28px 0;text-align:center;">
+                    <div style="font-size:13px;margin-bottom:4px;" class="text-secondary">Belum ada trade pada tanggal ini</div>
+                    <div style="font-size:12px;" class="text-muted">Catat harga Entry, SL, TP untuk hari ini</div>
+                  </div>
+                ` : dayTrades.map(t => renderDayTradeItem(t)).join('')}
+              </div>
+
+              <button type="button" id="cal-add-on-date-btn" class="btn btn-raised trans" style="width:100%;">
+                Tambah trade pada tanggal ini
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDayTradeItem(t) {
+        const m = computeTradeMetrics(t);
+        const isWin = t.status === 'Win';
+        const imgs = Array.isArray(t.images) ? t.images : [];
+        return `
+          <div class="day-trade-item">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <div class="flex-row" style="gap:6px;flex-wrap:wrap;">
+                <span class="mono text-primary" style="font-size:13px;font-weight:500;">${escapeHtml(t.instrument)}</span>
+                <span class="mono" style="font-size:11px;color:${t.direction === 'Buy' ? 'var(--win)' : 'var(--lose)'};">${escapeHtml(t.direction)}</span>
+                <span class="tf-badge">${escapeHtml(t.timeframe || 'H1')}</span>
+                <span style="font-size:11px;" class="text-muted">${escapeHtml(t.session)}</span>
+              </div>
+              <button type="button" data-flip-status="${t.id}" class="status-pill trans ${isWin ? 'is-win' : 'is-lose'}" title="Klik untuk balik status">
+                <span class="dot ${isWin ? 'dot-win' : 'dot-lose'}"></span>
+                <span>${isWin ? 'Win · TP' : 'Lose · SL'}</span>
+              </button>
+            </div>
+
+            ${t.mode === 'price' ? `
+              <div class="grid-3 mono tnum" style="padding:10px 12px;border-radius:8px;background:var(--bg-raised);margin-bottom:10px;font-size:11px;">
+                <div>
+                  <div class="text-muted" style="margin-bottom:2px;">SL ${!isWin ? '<span class="text-lose">· kena</span>' : ''}</div>
+                  <div class="${!isWin ? 'text-lose' : 'text-secondary'}">${fmtPrice(t.sl, t.instrument)}</div>
+                </div>
+                <div>
+                  <div class="text-muted" style="margin-bottom:2px;">Entry</div>
+                  <div class="text-primary">${fmtPrice(t.entry, t.instrument)}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="text-muted" style="margin-bottom:2px;">${isWin ? '<span class="text-win">kena ·</span> ' : ''}TP</div>
+                  <div class="${isWin ? 'text-win' : 'text-secondary'}">${fmtPrice(t.tp, t.instrument)}</div>
+                </div>
+              </div>
+            ` : `
+              <div class="flex-between mono tnum text-secondary" style="padding:8px 12px;border-radius:8px;background:var(--bg-raised);margin-bottom:10px;font-size:11px;">
+                <span>Mode RR manual</span>
+                <span>RR ${fmtRRRatio(m.rr)}</span>
+              </div>
+            `}
+
+            <div class="flex-between mono tnum" style="font-size:12px;margin-bottom:10px;">
+              <span class="text-muted">RR ${fmtRRRatio(m.rr)}</span>
+              <span>
+                <span class="${valColor(m.pnl)}" style="font-weight:500;">${fmtUSD(m.pnl)}</span>
+                <span class="text-muted" style="margin-left:6px;">${fmtR(m.realizedR)}</span>
+              </span>
+            </div>
+
+            ${imgs.length > 0 ? `
+              <div class="thumb-grid" style="margin-bottom:10px;">
+                ${imgs.map((im, idx) => `
+                  <div class="thumb-card">
+                    <button type="button" data-open-lb="${t.id}|${idx}" class="thumb-img-btn" aria-label="Buka bukti gambar">
+                      <img src="${im.dataUrl}" alt="${escapeHtml(im.caption || 'Bukti transaksi')}" />
+                    </button>
+                    <div class="thumb-meta">
+                      <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" class="text-secondary">${escapeHtml(im.caption || 'Bukti ' + (idx + 1))}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="flex-row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              ${data.rules.map(r => {
+                const ok = evaluateRule(r, t);
+                return `<span class="rule-chip ${ok ? 'is-met' : 'is-broken'}" title="${escapeHtml(r.name)}"><span class="dot ${ok ? 'dot-win' : 'dot-muted'}"></span>${escapeHtml(r.id)}</span>`;
+              }).join('')}
+            </div>
+
+            ${t.notes ? `<div style="font-size:12px;margin-bottom:8px;" class="text-secondary">${escapeHtml(t.notes)}</div>` : ''}
+
+            <div class="flex-between" style="font-size:12px;">
+              <span class="mono text-muted" style="font-size:11px;">${escapeHtml(t.time || '—')}</span>
+              <div class="flex-row" style="gap:12px;">
+                <button type="button" data-edit-trade="${t.id}" class="text-secondary trans">Ubah</button>
+                ${ui.pendingDeleteId === t.id ? `
+                  <button type="button" data-confirm-del="${t.id}" class="text-lose" style="font-weight:500;">Konfirmasi</button>
+                  <button type="button" data-cancel-del class="text-muted">Batal</button>
+                ` : `
+                  <button type="button" data-del-trade="${t.id}" class="text-muted trans">Hapus</button>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // VIEW 2: BACKTEST ATURAN (100% CHART-FREE)
+      // =========================================================================
+      function renderBacktestView() {
+        const container = document.getElementById('app-content');
+        const allStats = calcStats(data.trades);
+        const filteredTrades = data.trades.filter(t => passesBacktestFilters(t));
+        const fs = calcStats(filteredTrades);
+        const activeCount = data.rules.filter(r => r.filterActive).length;
+        const instruments = ['ALL', ...getAllInstruments()];
+
+        container.innerHTML = `
+          <div class="page-header">
+            <div class="flex-row" style="gap:12px;flex-wrap:wrap;">
+              <h1 class="page-title">Backtest aturan</h1>
+              <select id="bt-inst-select" class="input" style="width:auto;min-width:140px;" aria-label="Filter instrumen">
+                ${instruments.map(i => `<option value="${escapeHtml(i)}" ${ui.btInst === i ? 'selected' : ''}>${i === 'ALL' ? 'Semua instrumen' : escapeHtml(i)}</option>`).join('')}
+              </select>
+              <select id="bt-sess-select" class="input" style="width:auto;min-width:124px;" aria-label="Filter sesi">
+                <option value="ALL" ${ui.btSession === 'ALL' ? 'selected' : ''}>Semua sesi</option>
+                <option value="Asia" ${ui.btSession === 'Asia' ? 'selected' : ''}>Asia</option>
+                <option value="London" ${ui.btSession === 'London' ? 'selected' : ''}>London</option>
+                <option value="New York" ${ui.btSession === 'New York' ? 'selected' : ''}>New York</option>
+              </select>
+            </div>
+
+            <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+              <button type="button" id="bt-toggle-rule-btn" class="btn btn-surface trans">Tambah aturan</button>
+            </div>
+          </div>
+
+          <!-- 5 Comparison Metric Cards -->
+          <div class="metrics-5">
+            <div class="metric-card">
+              <div class="metric-label">Sampel lolos</div>
+              <div class="metric-value tnum text-primary">${fs.n} <span style="font-size:14px;" class="text-muted">/ ${allStats.n}</span></div>
+              <div class="metric-sub tnum" style="color:${activeCount > 0 ? 'var(--accent-ink)' : 'var(--text-muted)'};">${activeCount} aturan wajib (${ui.btLogic})</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-label">Winrate</div>
+              <div class="metric-value tnum text-primary">${fmtPct(fs.winrate)}</div>
+              <div class="metric-sub tnum">Populasi ${fmtPct(allStats.winrate)}</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-label">Laba bersih USD</div>
+              <div class="metric-value tnum ${valColor(fs.totalUsd)}">${fmtUSD(fs.totalUsd)}</div>
+              <div class="metric-sub tnum">Populasi ${fmtUSD(allStats.totalUsd)}</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-label">Ekspektansi</div>
+              <div class="metric-value tnum ${valColor(fs.expR)}">${fmtR(fs.expR)}</div>
+              <div class="metric-sub tnum">${fmtUSD(fs.expUsd)} · Populasi ${fmtR(allStats.expR)}</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-label">Streak terpanjang</div>
+              <div class="metric-value tnum text-primary">${fs.maxW}W · ${fs.maxL}L</div>
+              <div class="metric-sub tnum">Populasi ${allStats.maxW}W · ${allStats.maxL}L</div>
+            </div>
+          </div>
+
+          <div class="split-bt">
+            <!-- Left Panel: Custom Rules Builder -->
+            <div class="panel panel-pad">
+              <div class="flex-between divider-b" style="padding-bottom:12px;">
+                <h2 style="margin:0;font-size:15px;font-weight:500;" class="text-primary">Aturan kustom</h2>
+                <button type="button" id="bt-reset-filters" style="font-size:12px;" class="text-muted trans">Reset filter</button>
+              </div>
+
+              <div class="grid-2" style="margin:12px 0;padding:3px;border-radius:8px;background:var(--bg-raised);border:1px solid var(--border-hairline);gap:3px;">
+                <button type="button" data-bt-logic="AND" class="segmented-btn trans ${ui.btLogic === 'AND' ? 'is-active' : ''}" style="width:100%;">Semua (AND)</button>
+                <button type="button" data-bt-logic="OR" class="segmented-btn trans ${ui.btLogic === 'OR' ? 'is-active' : ''}" style="width:100%;">Salah satu (OR)</button>
+              </div>
+
+              ${ui.showRuleForm ? renderInlineRuleForm() : ''}
+
+              <div class="flex-col" style="gap:8px;margin-top:12px;">
+                ${data.rules.length === 0 ? `<div style="padding:24px 0;text-align:center;font-size:12px;" class="text-muted">Belum ada aturan kustom</div>` : data.rules.map(r => {
+                  const matchCount = data.trades.filter(t => evaluateRule(r, t)).length;
+                  const matchPct = data.trades.length > 0 ? (matchCount / data.trades.length) * 100 : 0;
+                  return `
+                    <div style="padding:12px;border-radius:10px;background:${r.filterActive ? 'var(--accent-tint)' : 'var(--bg-raised)'};border:1px solid ${r.filterActive ? 'var(--accent-border)' : 'var(--border-hairline)'};">
+                      <div class="flex-row" style="align-items:flex-start;gap:10px;">
+                        <input type="checkbox" data-toggle-rule-filter="${r.id}" ${r.filterActive ? 'checked' : ''} style="margin-top:2px;width:16px;height:16px;accent-color:#BE6C11;cursor:pointer;flex-shrink:0;" aria-label="Aktifkan filter ${escapeHtml(r.name)}" />
+                        <div style="min-width:0;flex:1;">
+                          <div class="flex-between" style="margin-bottom:4px;">
+                            <span class="mono" style="font-size:11px;font-weight:500;color:${r.filterActive ? 'var(--accent-ink)' : 'var(--text-secondary)'};">${escapeHtml(r.id)}</span>
+                            <span style="font-size:11px;" class="text-muted">${r.type === 'auto' ? 'Otomatis' : 'Checklist'}</span>
+                          </div>
+                          <div style="font-size:13px;margin-bottom:8px;line-height:1.4;" class="text-primary">${escapeHtml(r.name)}</div>
+                          <div class="flex-between mono tnum text-muted" style="font-size:11px;">
+                            <span>Cocok ${fmtPct(matchPct)} (${matchCount}/${data.trades.length})</span>
+                            ${ui.pendingDeleteId === 'rule-' + r.id ? `
+                              <span class="flex-row" style="font-family:var(--font-sans);">
+                                <button type="button" data-confirm-del-rule="${r.id}" class="text-lose">Hapus</button>
+                                <button type="button" data-cancel-del class="text-muted">Batal</button>
+                              </span>
+                            ` : `
+                              <button type="button" data-del-rule="${r.id}" style="font-family:var(--font-sans);" class="text-muted trans">Hapus</button>
+                            `}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Right Panel: 3 Chart-Free Analytical Sub-tabs -->
+            <div class="panel" style="overflow:hidden;">
+              <div class="subtabs">
+                ${[
+                  { id: 'samples', label: 'Sampel trade' },
+                  { id: 'matrix', label: 'Matriks dampak aturan' },
+                  { id: 'breakdown', label: 'Ringkasan sesi, arah & TF' }
+                ].map(tb => `
+                  <button type="button" data-bt-tab="${tb.id}" class="subtab-btn trans ${ui.btTab === tb.id ? 'is-active' : ''}">${tb.label}</button>
+                `).join('')}
+              </div>
+
+              <div>
+                ${ui.btTab === 'samples' ? renderBacktestSamplesTable() : ''}
+                ${ui.btTab === 'matrix' ? renderBacktestMatrixTable() : ''}
+                ${ui.btTab === 'breakdown' ? renderBacktestBreakdownTable(filteredTrades) : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderInlineRuleForm() {
+        const p = ui.ruleFormParam;
+        let ops = ['>=', '<=', '>', '<'];
+        let valEl = `<input type="number" step="0.05" name="value" required class="input mono" placeholder="1.50" />`;
+
+        if (p === 'instrument') {
+          ops = ['=', '!='];
+          valEl = `<select name="value" class="input mono">${getAllInstruments().map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('')}</select>`;
+        } else if (p === 'timeframe') {
+          ops = ['=', '!=', '>=', '<='];
+          valEl = `<select name="value" class="input mono">${TIMEFRAMES.map(tf => `<option value="${tf}" ${tf === 'H1' ? 'selected' : ''}>${tf}</option>`).join('')}</select>`;
+        } else if (p === 'session') {
+          ops = ['=', '!='];
+          valEl = `<select name="value" class="input"><option value="Asia">Asia</option><option value="London" selected>London</option><option value="New York">New York</option></select>`;
+        } else if (p === 'direction') {
+          ops = ['=', '!='];
+          valEl = `<select name="value" class="input"><option value="Buy">Buy</option><option value="Sell">Sell</option></select>`;
+        } else if (p === 'mode') {
+          ops = ['=', '!='];
+          valEl = `<select name="value" class="input"><option value="Harga Entry/SL/TP">Harga Entry/SL/TP</option><option value="RR Manual">RR Manual</option></select>`;
+        } else if (p === 'proof') {
+          ops = ['=', '!='];
+          valEl = `<select name="value" class="input"><option value="Ada bukti">Ada bukti</option><option value="Tanpa bukti">Tanpa bukti</option></select>`;
+        } else if (p === 'day') {
+          ops = ['=', '!='];
+          valEl = `<select name="value" class="input">${DAYS_FULL_ID.map(d => `<option value="${d}">${d}</option>`).join('')}</select>`;
+        } else if (p === 'risk') {
+          ops = ['>=', '<=', '>', '<'];
+          valEl = `<input type="number" step="10" name="value" required class="input mono" placeholder="100" />`;
+        }
+
+        return `
+          <form id="inline-rule-form" class="flex-col" style="padding:14px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-sand);margin-bottom:12px;">
+            <div class="flex-between">
+              <span style="font-size:12px;font-weight:500;" class="text-primary">Buat aturan baru</span>
+              <span class="mono text-accent" style="font-size:11px;font-weight:500;">${nextRuleCode()}</span>
+            </div>
+
+            <div class="grid-2" style="gap:6px;">
+              <button type="button" data-rule-type="checklist" class="btn btn-sm trans ${ui.ruleFormType === 'checklist' ? 'btn-surface' : 'btn-ghost'}" style="border-color:${ui.ruleFormType === 'checklist' ? 'var(--accent)' : 'var(--border-hairline)'};">Checklist bebas</button>
+              <button type="button" data-rule-type="auto" class="btn btn-sm trans ${ui.ruleFormType === 'auto' ? 'btn-surface' : 'btn-ghost'}" style="border-color:${ui.ruleFormType === 'auto' ? 'var(--accent)' : 'var(--border-hairline)'};">Kondisi otomatis</button>
+            </div>
+
+            ${ui.ruleFormType === 'checklist' ? `
+              <div>
+                <label class="label">Nama aturan</label>
+                <input type="text" name="name" required class="input" placeholder="Contoh: Hanya entry saat spread rendah" />
+              </div>
+            ` : `
+              <div>
+                <label class="label">Parameter</label>
+                <select id="rule-param-select" name="param" class="input">
+                  <option value="rr" ${p === 'rr' ? 'selected' : ''}>Rasio RR</option>
+                  <option value="risk" ${p === 'risk' ? 'selected' : ''}>Risiko USD</option>
+                  <option value="instrument" ${p === 'instrument' ? 'selected' : ''}>Instrumen</option>
+                  <option value="timeframe" ${p === 'timeframe' ? 'selected' : ''}>Time frame</option>
+                  <option value="session" ${p === 'session' ? 'selected' : ''}>Sesi</option>
+                  <option value="direction" ${p === 'direction' ? 'selected' : ''}>Arah</option>
+                  <option value="mode" ${p === 'mode' ? 'selected' : ''}>Mode pencatatan</option>
+                  <option value="proof" ${p === 'proof' ? 'selected' : ''}>Status bukti gambar</option>
+                  <option value="day" ${p === 'day' ? 'selected' : ''}>Hari dalam minggu</option>
+                </select>
+              </div>
+              <div style="display:grid;grid-template-columns:80px 1fr;gap:8px;">
+                <div>
+                  <label class="label">Operator</label>
+                  <select name="operator" class="input mono">${ops.map(o => `<option value="${o}">${o}</option>`).join('')}</select>
+                </div>
+                <div>
+                  <label class="label">Nilai target</label>
+                  ${valEl}
+                </div>
+              </div>
+            `}
+
+            <div class="flex-row" style="justify-content:flex-end;">
+              <button type="button" id="cancel-rule-form" class="btn btn-ghost btn-sm">Batal</button>
+              <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+            </div>
+          </form>
+        `;
+      }
+
+      function renderBacktestSamplesTable() {
+        const sorted = [...data.trades].sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+        if (sorted.length === 0) return `<div style="padding:40px;text-align:center;" class="text-muted">Belum ada sampel trade</div>`;
+        const checkRules = data.rules.filter(r => r.type === 'checklist');
+        const autoRules = data.rules.filter(r => r.type === 'auto');
+
+        return `
+          <div class="table-wrap">
+            <table class="data-table" style="min-width:840px;">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Instrumen</th>
+                  <th>TF</th>
+                  <th style="text-align:right;">RR aktual</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Hasil</th>
+                  <th>Bukti</th>
+                  <th>Aturan (klik chip checklist)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sorted.map(t => {
+                  const m = computeTradeMetrics(t);
+                  const ok = passesBacktestFilters(t);
+                  const isWin = t.status === 'Win';
+                  const imgCount = t.images ? t.images.length : 0;
+                  return `
+                    <tr class="trans ${ok ? '' : 'is-dimmed'}">
+                      <td class="mono tnum text-secondary" style="font-size:12px;white-space:nowrap;">
+                        <div>${fmtDateShort(t.date)}</div>
+                        <div class="text-muted" style="font-size:11px;">${escapeHtml(t.session)}</div>
+                      </td>
+                      <td style="white-space:nowrap;">
+                        <div class="mono text-primary" style="font-weight:500;">${escapeHtml(t.instrument)}</div>
+                        <div class="mono" style="font-size:11px;color:${t.direction === 'Buy' ? 'var(--win)' : 'var(--lose)'};">${escapeHtml(t.direction)}</div>
+                      </td>
+                      <td style="white-space:nowrap;"><span class="tf-badge">${escapeHtml(t.timeframe || 'H1')}</span></td>
+                      <td class="mono tnum text-secondary" style="text-align:right;font-size:12px;white-space:nowrap;">${fmtRRRatio(m.rr)}</td>
+                      <td style="white-space:nowrap;">
+                        <button type="button" data-flip-status="${t.id}" class="status-pill trans ${isWin ? 'is-win' : 'is-lose'}">
+                          <span class="dot ${isWin ? 'dot-win' : 'dot-lose'}"></span>
+                          <span>${isWin ? 'Win · TP' : 'Lose · SL'}</span>
+                        </button>
+                      </td>
+                      <td class="mono tnum" style="text-align:right;white-space:nowrap;">
+                        <div class="${valColor(m.pnl)}" style="font-weight:500;">${fmtUSD(m.pnl)}</div>
+                        <div class="text-muted" style="font-size:11px;">${fmtR(m.realizedR)}</div>
+                      </td>
+                      <td style="white-space:nowrap;">
+                        ${imgCount > 0 ? `
+                          <button type="button" data-open-lb="${t.id}|0" class="proof-pill trans" title="Lihat bukti gambar">
+                            <span style="display:inline-flex;width:14px;height:14px;">${ICONS.image}</span>
+                            <span>${imgCount}</span>
+                          </button>
+                        ` : `<span class="mono text-muted" style="font-size:11px;">—</span>`}
+                      </td>
+                      <td>
+                        <div class="flex-row" style="flex-wrap:wrap;gap:4px;">
+                          ${checkRules.map(r => {
+                            const met = evaluateRule(r, t);
+                            return `<button type="button" data-toggle-trade-rule="${t.id}|${r.id}" class="rule-chip rule-chip-btn trans ${met ? 'is-met' : 'is-broken'}" title="${escapeHtml(r.name)}"><span class="dot ${met ? 'dot-win' : 'dot-muted'}"></span>${escapeHtml(r.id)}</button>`;
+                          }).join('')}
+                          ${autoRules.map(r => {
+                            const met = evaluateRule(r, t);
+                            return `<span class="rule-chip ${met ? 'is-met' : 'is-broken'}" title="${escapeHtml(r.name)} (Otomatis)"><span class="dot ${met ? 'dot-accent' : 'dot-muted'}"></span>${escapeHtml(r.id)}</span>`;
+                          }).join('')}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderBacktestMatrixTable() {
+        if (data.rules.length === 0) return `<div style="padding:40px;text-align:center;" class="text-muted">Tambahkan aturan kustom untuk melihat matriks dampak</div>`;
+        const rows = data.rules.map(r => {
+          const met = data.trades.filter(t => evaluateRule(r, t));
+          const notMet = data.trades.filter(t => !evaluateRule(r, t));
+          const sm = calcStats(met);
+          const sn = calcStats(notMet);
+          const edge = (met.length > 0 && notMet.length > 0) ? (sm.winrate - sn.winrate) : 0;
+          return { rule: r, sm, sn, edge, hasBoth: met.length > 0 && notMet.length > 0 };
+        }).sort((a, b) => b.edge - a.edge);
+
+        return `
+          <div class="table-wrap">
+            <table class="data-table" style="min-width:720px;">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama aturan</th>
+                  <th style="text-align:right;">Terpenuhi</th>
+                  <th style="text-align:right;">WR terpenuhi</th>
+                  <th style="text-align:right;">WR tdk terpenuhi</th>
+                  <th style="text-align:right;">Selisih dampak</th>
+                  <th style="text-align:right;">Ekspektansi</th>
+                  <th style="text-align:right;">Net PnL terpenuhi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(row => `
+                  <tr>
+                    <td><span class="rule-chip"><span class="dot ${row.rule.filterActive ? 'dot-accent' : 'dot-muted'}"></span>${escapeHtml(row.rule.id)}</span></td>
+                    <td>
+                      <div class="text-primary">${escapeHtml(row.rule.name)}</div>
+                      <div style="font-size:11px;" class="text-muted">${row.rule.type === 'auto' ? 'Kondisi otomatis' : 'Checklist bebas'}</div>
+                    </td>
+                    <td class="mono tnum text-secondary" style="text-align:right;font-size:12px;">${row.sm.n}</td>
+                    <td class="mono tnum text-primary" style="text-align:right;font-size:12px;">${row.sm.n > 0 ? fmtPct(row.sm.winrate) : '—'}</td>
+                    <td class="mono tnum text-secondary" style="text-align:right;font-size:12px;">${row.sn.n > 0 ? fmtPct(row.sn.winrate) : '—'}</td>
+                    <td class="mono tnum ${row.hasBoth ? valColor(row.edge) : 'text-muted'}" style="text-align:right;font-size:12px;font-weight:500;">
+                      ${row.hasBoth ? (row.edge >= 0 ? '+' : '') + Math.round(row.edge) + '%' : '—'}
+                    </td>
+                    <td class="mono tnum ${valColor(row.sm.expR)}" style="text-align:right;font-size:12px;">${row.sm.n > 0 ? fmtR(row.sm.expR) : '—'}</td>
+                    <td class="mono tnum ${valColor(row.sm.totalUsd)}" style="text-align:right;font-size:12px;font-weight:500;">${fmtUSD(row.sm.totalUsd)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderBacktestBreakdownTable(filteredTrades) {
+        const renderGroup = (title, labels, pred, isMonoLabel = false) => `
+          <div>
+            <div style="font-size:12px;font-weight:500;margin-bottom:8px;" class="text-muted">${title}</div>
+            <div style="border-radius:10px;border:1px solid var(--border-hairline);overflow:hidden;">
+              <div class="table-wrap">
+                <table class="data-table" style="min-width:560px;">
+                  <thead>
+                    <tr style="background:var(--bg-raised);">
+                      <th>Kelompok</th>
+                      <th style="text-align:right;">Jumlah</th>
+                      <th style="text-align:right;">Win / Lose</th>
+                      <th style="text-align:right;">Winrate</th>
+                      <th style="text-align:right;">Total R</th>
+                      <th style="text-align:right;">Rata-rata R</th>
+                      <th style="text-align:right;">PnL USD</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${labels.map(lbl => {
+                      const sub = filteredTrades.filter(t => pred(t, lbl));
+                      const st = calcStats(sub);
+                      return `
+                        <tr>
+                          <td class="text-primary ${isMonoLabel ? 'mono' : ''}" style="font-weight:500;">${escapeHtml(lbl)}</td>
+                          <td class="mono tnum text-secondary" style="text-align:right;font-size:12px;">${st.n}</td>
+                          <td class="mono tnum text-muted" style="text-align:right;font-size:12px;">${st.wins}W · ${st.losses}L</td>
+                          <td class="mono tnum text-primary" style="text-align:right;font-size:12px;">${st.n > 0 ? fmtPct(st.winrate) : '—'}</td>
+                          <td class="mono tnum ${st.n > 0 ? valColor(st.totalR) : 'text-muted'}" style="text-align:right;font-size:12px;">${st.n > 0 ? fmtR(st.totalR) : '—'}</td>
+                          <td class="mono tnum ${st.n > 0 ? valColor(st.expR) : 'text-muted'}" style="text-align:right;font-size:12px;">${st.n > 0 ? fmtR(st.expR) : '—'}</td>
+                          <td class="mono tnum ${st.n > 0 ? valColor(st.totalUsd) : 'text-muted'}" style="text-align:right;font-size:12px;font-weight:500;">${st.n > 0 ? fmtUSD(st.totalUsd) : '—'}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+        return `
+          <div class="flex-col" style="padding:20px;gap:20px;">
+            ${renderGroup('Performa berdasarkan sesi', ['Asia', 'London', 'New York'], (t, l) => t.session === l)}
+            ${renderGroup('Performa berdasarkan arah', ['Buy', 'Sell'], (t, l) => t.direction === l)}
+            ${renderGroup('Performa berdasarkan time frame (W ke m15)', TIMEFRAMES, (t, l) => (t.timeframe || 'H1') === l, true)}
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // VIEW 3: BUKU JURNAL (MASTER TABLE + RIGHT INSPECTOR WITH PROOF GALLERY)
+      // =========================================================================
+      function renderJurnalView() {
+        const container = document.getElementById('app-content');
+        const q = ui.jSearch.trim().toLowerCase();
+
+        const filtered = data.trades.filter(t => {
+          if (q) {
+            const ruleStr = data.rules.filter(r => evaluateRule(r, t)).map(r => r.id + ' ' + r.name).join(' ');
+            const hay = `${t.instrument} ${t.timeframe || 'H1'} ${t.notes || ''} ${t.session} ${t.direction} ${ruleStr}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (ui.jStatus !== 'ALL' && t.status !== ui.jStatus) return false;
+          if (ui.jInstrument !== 'ALL' && t.instrument !== ui.jInstrument) return false;
+          if (ui.jTimeframe !== 'ALL' && (t.timeframe || 'H1') !== ui.jTimeframe) return false;
+          if (ui.jProof === 'HAS' && (!t.images || t.images.length === 0)) return false;
+          if (ui.jProof === 'NONE' && (t.images && t.images.length > 0)) return false;
+          if (ui.jRule !== 'ALL') {
+            const r = data.rules.find(x => x.id === ui.jRule);
+            if (r && !evaluateRule(r, t)) return false;
+          }
+          return true;
+        }).sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+
+        let selected = filtered.find(t => t.id === ui.selectedJournalId) || filtered[0] || null;
+        if (selected) ui.selectedJournalId = selected.id;
+
+        const st = calcStats(filtered);
+        const instruments = ['ALL', ...getAllInstruments()];
+
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Buku jurnal</h1>
+              <div class="mono tnum text-muted" style="font-size:12px;margin-top:4px;">
+                ${st.n} entri · ${st.wins} Win · ${st.losses} Lose · Net ${fmtUSD(st.totalUsd)} (${fmtR(st.totalR)})
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="flex-row" style="flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+            <div style="position:relative;flex:1;min-width:220px;max-width:300px;">
+              <input id="jurnal-search-input" type="text" class="input" style="padding-right:36px;" placeholder="Cari instrumen, catatan, atau R-01" value="${escapeHtml(ui.jSearch)}" />
+              <span class="keycap" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none;">/</span>
+            </div>
+
+            <select id="jurnal-status-select" class="input" style="width:auto;" aria-label="Filter status">
+              <option value="ALL" ${ui.jStatus === 'ALL' ? 'selected' : ''}>Semua status</option>
+              <option value="Win" ${ui.jStatus === 'Win' ? 'selected' : ''}>Win · TP</option>
+              <option value="Lose" ${ui.jStatus === 'Lose' ? 'selected' : ''}>Lose · SL</option>
+            </select>
+
+            <select id="jurnal-inst-select" class="input" style="width:auto;" aria-label="Filter instrumen">
+              ${instruments.map(inst => `<option value="${escapeHtml(inst)}" ${ui.jInstrument === inst ? 'selected' : ''}>${inst === 'ALL' ? 'Semua instrumen' : escapeHtml(inst)}</option>`).join('')}
+            </select>
+
+            <select id="jurnal-tf-select" class="input mono" style="width:auto;" aria-label="Filter time frame">
+              <option value="ALL" ${ui.jTimeframe === 'ALL' ? 'selected' : ''}>Semua TF</option>
+              ${TIMEFRAMES.map(tf => `<option value="${tf}" ${ui.jTimeframe === tf ? 'selected' : ''}>${tf}</option>`).join('')}
+            </select>
+
+            <select id="jurnal-proof-select" class="input" style="width:auto;" aria-label="Filter bukti gambar">
+              <option value="ALL" ${ui.jProof === 'ALL' ? 'selected' : ''}>Semua bukti</option>
+              <option value="HAS" ${ui.jProof === 'HAS' ? 'selected' : ''}>Ada bukti</option>
+              <option value="NONE" ${ui.jProof === 'NONE' ? 'selected' : ''}>Tanpa bukti</option>
+            </select>
+
+            <select id="jurnal-rule-select" class="input" style="width:auto;" aria-label="Filter aturan">
+              <option value="ALL" ${ui.jRule === 'ALL' ? 'selected' : ''}>Semua aturan</option>
+              ${data.rules.map(r => `<option value="${escapeHtml(r.id)}" ${ui.jRule === r.id ? 'selected' : ''}>${escapeHtml(r.id)} · ${escapeHtml(r.name.slice(0, 22))}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="split-12">
+            <!-- Master Table -->
+            <div class="panel" style="overflow:hidden;">
+              <div class="table-wrap">
+                <table class="data-table" style="min-width:760px;">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Instrumen</th>
+                      <th>TF</th>
+                      <th style="text-align:right;">Entry / SL / TP</th>
+                      <th style="text-align:right;">RR</th>
+                      <th>Bukti</th>
+                      <th>Status</th>
+                      <th style="text-align:right;">Hasil</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filtered.length === 0 ? `
+                      <tr><td colspan="8" style="padding:40px;text-align:center;" class="text-muted">Tidak ada data yang cocok</td></tr>
+                    ` : filtered.map(t => {
+                      const m = computeTradeMetrics(t);
+                      const isSel = selected && selected.id === t.id;
+                      const isWin = t.status === 'Win';
+                      const imgCount = t.images ? t.images.length : 0;
+                      return `
+                        <tr data-select-journal="${t.id}" tabindex="0" class="trans ${isSel ? 'is-selected' : ''}" style="cursor:pointer;">
+                          <td class="mono tnum text-secondary" style="font-size:12px;white-space:nowrap;">
+                            <div>${fmtDateShort(t.date)}</div>
+                            <div class="text-muted" style="font-size:11px;">${escapeHtml(t.session)}</div>
+                          </td>
+                          <td style="white-space:nowrap;">
+                            <div class="mono text-primary" style="font-weight:500;">${escapeHtml(t.instrument)}</div>
+                            <div class="mono" style="font-size:11px;color:${t.direction === 'Buy' ? 'var(--win)' : 'var(--lose)'};">${escapeHtml(t.direction)}</div>
+                          </td>
+                          <td style="white-space:nowrap;"><span class="tf-badge">${escapeHtml(t.timeframe || 'H1')}</span></td>
+                          <td class="mono tnum" style="text-align:right;font-size:11px;white-space:nowrap;">
+                            ${t.mode === 'price' ? `
+                              <div class="text-primary">${fmtPrice(t.entry, t.instrument)}</div>
+                              <div class="text-muted">SL ${fmtPrice(t.sl, t.instrument)} · TP ${fmtPrice(t.tp, t.instrument)}</div>
+                            ` : `<span class="text-muted">RR manual</span>`}
+                          </td>
+                          <td class="mono tnum text-secondary" style="text-align:right;font-size:12px;white-space:nowrap;">${fmtRRRatio(m.rr)}</td>
+                          <td style="white-space:nowrap;">
+                            ${imgCount > 0 ? `
+                              <button type="button" data-open-lb="${t.id}|0" class="proof-pill trans" title="Lihat bukti gambar">
+                                <span style="display:inline-flex;width:14px;height:14px;">${ICONS.image}</span>
+                                <span>${imgCount}</span>
+                              </button>
+                            ` : `<span class="mono text-muted" style="font-size:11px;">—</span>`}
+                          </td>
+                          <td style="white-space:nowrap;">
+                            <span class="mono" style="font-size:11px;display:inline-flex;align-items:center;gap:6px;color:${isWin ? 'var(--win)' : 'var(--lose)'};">
+                              <span class="dot ${isWin ? 'dot-win' : 'dot-lose'}"></span>${isWin ? 'Win · TP' : 'Lose · SL'}
+                            </span>
+                          </td>
+                          <td class="mono tnum" style="text-align:right;white-space:nowrap;">
+                            <div class="${valColor(m.pnl)}" style="font-weight:500;">${fmtUSD(m.pnl)}</div>
+                            <div class="text-muted" style="font-size:11px;">${fmtR(m.realizedR)}</div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right Detail Inspector -->
+            <div class="panel panel-pad">
+              ${!selected ? `<div style="padding:40px 0;text-align:center;" class="text-muted">Pilih salah satu baris trade untuk melihat rincian</div>` : renderJournalInspector(selected)}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderJournalInspector(t) {
+        const m = computeTradeMetrics(t);
+        const isWin = t.status === 'Win';
+        const imgs = Array.isArray(t.images) ? t.images : [];
+        return `
+          <div class="flex-between divider-b" style="padding-bottom:16px;align-items:flex-start;">
+            <div>
+              <div class="flex-row" style="gap:8px;">
+                <h2 class="mono text-primary" style="margin:0;font-size:16px;font-weight:500;">${escapeHtml(t.instrument)}</h2>
+                <span class="mono" style="font-size:11px;color:${t.direction === 'Buy' ? 'var(--win)' : 'var(--lose)'};">${escapeHtml(t.direction)}</span>
+                <span class="tf-badge">${escapeHtml(t.timeframe || 'H1')}</span>
+              </div>
+              <div class="mono tnum text-muted" style="font-size:12px;margin-top:4px;">${fmtDateFull(t.date)} · ${escapeHtml(t.time || '—')}</div>
+            </div>
+            <span style="font-size:12px;" class="text-secondary">${escapeHtml(t.session)}</span>
+          </div>
+
+          <!-- Quick Status Flip -->
+          <div class="grid-2" style="margin:16px 0;gap:8px;">
+            <button type="button" data-set-status="${t.id}|Win" class="btn btn-sm mono trans" style="background:${isWin ? 'var(--win-tint)' : 'var(--bg-raised)'};border:1px solid ${isWin ? 'var(--win-border)' : 'var(--border-hairline)'};color:${isWin ? 'var(--win)' : 'var(--text-muted)'};">Win · TP</button>
+            <button type="button" data-set-status="${t.id}|Lose" class="btn btn-sm mono trans" style="background:${!isWin ? 'var(--lose-tint)' : 'var(--bg-raised)'};border:1px solid ${!isWin ? 'var(--lose-border)' : 'var(--border-hairline)'};color:${!isWin ? 'var(--lose)' : 'var(--text-muted)'};">Lose · SL</button>
+          </div>
+
+          <!-- Price Quote Block -->
+          <div style="padding:14px 16px;border-radius:10px;background:var(--bg-raised);margin-bottom:16px;">
+            ${t.mode === 'price' ? `
+              <div class="grid-3 mono tnum divider-b" style="padding-bottom:12px;">
+                <div>
+                  <div class="text-muted" style="font-size:11px;margin-bottom:4px;">SL ${!isWin ? '<span class="text-lose">· kena</span>' : ''}</div>
+                  <div style="font-size:13px;" class="${!isWin ? 'text-lose' : 'text-secondary'}">${fmtPrice(t.sl, t.instrument)}</div>
+                </div>
+                <div>
+                  <div class="text-muted" style="font-size:11px;margin-bottom:4px;">Entry</div>
+                  <div style="font-size:13px;" class="text-primary">${fmtPrice(t.entry, t.instrument)}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="text-muted" style="font-size:11px;margin-bottom:4px;">${isWin ? '<span class="text-win">kena ·</span> ' : ''}TP</div>
+                  <div style="font-size:13px;" class="${isWin ? 'text-win' : 'text-secondary'}">${fmtPrice(t.tp, t.instrument)}</div>
+                </div>
+              </div>
+              <div class="flex-col mono tnum" style="padding-top:12px;gap:6px;font-size:12px;">
+                <div class="flex-between"><span class="text-muted">Time frame</span><span class="text-primary">${escapeHtml(t.timeframe || 'H1')}</span></div>
+                <div class="flex-between"><span class="text-muted">Jarak SL / TP</span><span class="text-secondary">${fmtDistance(m.slDist, t.instrument)} / ${fmtDistance(m.tpDist, t.instrument)}</span></div>
+                <div class="flex-between"><span class="text-muted">Harga keluar</span><span class="${isWin ? 'text-win' : 'text-lose'}">${fmtPrice(m.exitPrice, t.instrument)}</span></div>
+                <div class="flex-between"><span class="text-muted">RR aktual</span><span class="text-primary">${fmtRRRatio(m.rr)}</span></div>
+                <div class="flex-between"><span class="text-muted">Hasil bersih</span><span class="${valColor(m.pnl)}" style="font-weight:500;">${fmtUSD(m.pnl)} (${fmtR(m.realizedR)})</span></div>
+              </div>
+            ` : `
+              <div class="flex-col mono tnum" style="gap:6px;font-size:12px;">
+                <div class="flex-between"><span class="text-muted">Time frame</span><span class="text-primary">${escapeHtml(t.timeframe || 'H1')}</span></div>
+                <div class="flex-between"><span class="text-muted">Mode</span><span class="text-primary">RR manual</span></div>
+                <div class="flex-between"><span class="text-muted">RR tercatat</span><span class="text-primary">${fmtRRRatio(m.rr)}</span></div>
+                <div class="flex-between"><span class="text-muted">Hasil bersih</span><span class="${valColor(m.pnl)}" style="font-weight:500;">${fmtUSD(m.pnl)} (${fmtR(m.realizedR)})</span></div>
+              </div>
+            `}
+          </div>
+
+          <!-- Proof Images Gallery + Direct Add -->
+          <div style="margin-bottom:16px;">
+            <div class="flex-between" style="margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:500;" class="text-muted">Bukti transaksi (${imgs.length}/4)</span>
+              ${imgs.length < 4 ? `
+                <label class="text-accent" style="font-size:12px;font-weight:500;cursor:pointer;">
+                  Tambah gambar
+                  <input type="file" accept="image/*" multiple data-inspector-upload="${t.id}" class="hidden" />
+                </label>
+              ` : ''}
+            </div>
+            ${imgs.length === 0 ? `
+              <div style="padding:12px;border-radius:8px;background:var(--bg-canvas);border:1px dashed var(--border-sand);text-align:center;font-size:12px;" class="text-muted">
+                Belum ada gambar bukti
+              </div>
+            ` : `
+              <div class="thumb-grid">
+                ${imgs.map((im, idx) => `
+                  <div class="thumb-card">
+                    <button type="button" data-open-lb="${t.id}|${idx}" class="thumb-img-btn" aria-label="Buka bukti gambar">
+                      <img src="${im.dataUrl}" alt="${escapeHtml(im.caption || 'Bukti')}" />
+                    </button>
+                    <div class="thumb-meta">
+                      <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" class="text-secondary">${escapeHtml(im.caption || 'Bukti ' + (idx + 1))}</span>
+                      <button type="button" data-inspector-del-img="${t.id}|${im.id}" class="text-muted trans" style="display:inline-flex;width:16px;height:16px;" title="Hapus gambar">${ICONS.trash}</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Rules Checklist -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:12px;font-weight:500;margin-bottom:8px;" class="text-muted">Aturan kustom</div>
+            <div class="flex-col" style="gap:6px;">
+              ${data.rules.map(r => {
+                const met = evaluateRule(r, t);
+                return `
+                  <div class="flex-between" style="padding:8px 10px;border-radius:8px;background:var(--bg-raised);">
+                    <div class="flex-row" style="min-width:0;">
+                      <span class="mono" style="font-size:11px;color:${met ? 'var(--win)' : 'var(--text-muted)'};">${escapeHtml(r.id)}</span>
+                      <span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" class="text-primary">${escapeHtml(r.name)}</span>
+                    </div>
+                    ${r.type === 'checklist' ? `
+                      <button type="button" data-toggle-trade-rule="${t.id}|${r.id}" class="mono trans" style="font-size:11px;padding:3px 8px;border-radius:6px;background:${met ? 'var(--win-tint)' : 'var(--bg-surface)'};border:1px solid ${met ? 'var(--win-border)' : 'var(--border-hairline)'};color:${met ? 'var(--win)' : 'var(--text-muted)'};flex-shrink:0;">
+                        ${met ? 'Patuh' : 'Tidak'}
+                      </button>
+                    ` : `
+                      <span class="mono" style="font-size:11px;color:${met ? 'var(--accent-ink)' : 'var(--text-muted)'};flex-shrink:0;">${met ? 'Cocok' : 'Tidak'}</span>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:12px;font-weight:500;margin-bottom:6px;" class="text-muted">Catatan evaluasi</div>
+            <div style="padding:12px;border-radius:8px;background:var(--bg-raised);font-size:12px;" class="text-secondary">
+              ${escapeHtml(t.notes || 'Tidak ada catatan')}
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex-row divider-t" style="padding-top:14px;">
+            <button type="button" data-edit-trade="${t.id}" class="btn btn-raised trans" style="flex:1;">Ubah data</button>
+            ${ui.pendingDeleteId === t.id ? `
+              <button type="button" data-confirm-del="${t.id}" class="btn btn-danger-ghost" style="border:1px solid var(--lose-border);">Konfirmasi</button>
+              <button type="button" data-cancel-del class="btn btn-ghost">Batal</button>
+            ` : `
+              <button type="button" data-del-trade="${t.id}" class="btn btn-surface text-lose trans">Hapus</button>
+            `}
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // LIGHTBOX PENAMPIL BUKTI GAMBAR
+      // =========================================================================
+      let lbState = { tradeId: null, index: 0 };
+
+      function openLightbox(tradeId, index = 0) {
+        const t = data.trades.find(x => x.id === tradeId);
+        if (!t || !t.images || t.images.length === 0) return;
+        lbState = { tradeId, index: Math.max(0, Math.min(index, t.images.length - 1)) };
+        renderLightbox();
+        document.getElementById('lightbox').classList.remove('hidden');
+      }
+
+      function closeLightbox() {
+        document.getElementById('lightbox').classList.add('hidden');
+        lbState.tradeId = null;
+      }
+
+      function renderLightbox() {
+        const t = data.trades.find(x => x.id === lbState.tradeId);
+        if (!t || !t.images || t.images.length === 0) { closeLightbox(); return; }
+        const img = t.images[lbState.index];
+        const isWin = t.status === 'Win';
+
+        document.getElementById('lb-title').textContent = `${t.instrument} ${t.direction} · ${t.timeframe || 'H1'} · ${fmtDateShort(t.date)}`;
+        document.getElementById('lb-status-wrap').innerHTML = `<span class="mono" style="font-size:11px;padding:4px 8px;border-radius:6px;background:${isWin ? 'rgba(76,168,122,0.18)' : 'rgba(201,101,101,0.18)'};color:${isWin ? '#8AE0B0' : '#F2A39D'};">${isWin ? 'Win · TP' : 'Lose · SL'}</span>`;
+        document.getElementById('lb-prices').textContent = t.mode === 'price'
+          ? `Entry ${fmtPrice(t.entry, t.instrument)} · SL ${fmtPrice(t.sl, t.instrument)} · TP ${fmtPrice(t.tp, t.instrument)}`
+          : 'Mode RR manual';
+
+        document.getElementById('lb-img').src = img.dataUrl;
+        document.getElementById('lb-download-btn').href = img.dataUrl;
+        document.getElementById('lb-download-btn').download = `${t.instrument}-${t.date}-bukti-${lbState.index + 1}.jpg`;
+        document.getElementById('lb-caption').textContent = (img.caption || 'Bukti transaksi') + (img.sizeKb ? ` · ${img.sizeKb} KB` : '');
+        document.getElementById('lb-counter').textContent = `${lbState.index + 1} / ${t.images.length}`;
+
+        const showNav = t.images.length > 1;
+        document.getElementById('lb-prev-btn').classList.toggle('hidden', !showNav);
+        document.getElementById('lb-next-btn').classList.toggle('hidden', !showNav);
+      }
+
+      document.getElementById('lb-close-btn').addEventListener('click', closeLightbox);
+      document.getElementById('lb-prev-btn').addEventListener('click', () => {
+        const t = data.trades.find(x => x.id === lbState.tradeId);
+        if (!t) return;
+        lbState.index = (lbState.index - 1 + t.images.length) % t.images.length;
+        renderLightbox();
+      });
+      document.getElementById('lb-next-btn').addEventListener('click', () => {
+        const t = data.trades.find(x => x.id === lbState.tradeId);
+        if (!t) return;
+        lbState.index = (lbState.index + 1) % t.images.length;
+        renderLightbox();
+      });
+
+      // =========================================================================
+      // MODAL: CATAT / EDIT TRADE
+      // =========================================================================
+      let activeModalType = null;
+      let modalState = { editId: null, mode: 'price', status: 'Win', direction: 'Buy', timeframe: 'H1', rules: {}, images: [] };
+
+      function openTradeModal(editId = null, presetDate = null) {
+        activeModalType = 'trade';
+        const existing = editId ? data.trades.find(t => t.id === editId) : null;
+        modalState = {
+          editId: existing ? existing.id : null,
+          mode: existing ? existing.mode : 'price',
+          status: existing ? existing.status : 'Win',
+          direction: existing ? existing.direction : 'Buy',
+          timeframe: (existing && existing.timeframe && TIMEFRAMES.includes(existing.timeframe)) ? existing.timeframe : 'H1',
+          rules: existing && existing.rules ? { ...existing.rules } : {},
+          images: existing && Array.isArray(existing.images) ? existing.images.map(x => ({ ...x })) : []
+        };
+        if (!existing) {
+          data.rules.filter(r => r.type === 'checklist').forEach(r => { modalState.rules[r.id] = true; });
+        }
+
+        const defDate = existing ? existing.date : (presetDate || ui.selectedDate || '2026-12-15');
+        const defTime = existing ? (existing.time || '14:30') : '14:30';
+        const defInst = existing ? existing.instrument : 'XAUUSD';
+        const defSess = existing ? existing.session : 'London';
+
+        document.getElementById('modal-title').textContent = existing ? 'Ubah data trade' : 'Catat trade';
+        document.getElementById('modal-body').innerHTML = `
+          <form id="trade-modal-form" class="flex-col" style="gap:16px;">
+            <div class="grid-3">
+              <div>
+                <label class="label">Tanggal</label>
+                <input type="date" name="date" required class="input mono" value="${defDate}" />
+              </div>
+              <div>
+                <label class="label">Waktu</label>
+                <input type="time" name="time" class="input mono" value="${defTime}" />
+              </div>
+              <div>
+                <label class="label">Sesi</label>
+                <select id="tm-session" name="session" class="input">
+                  <option value="Asia" ${defSess === 'Asia' ? 'selected' : ''}>Asia</option>
+                  <option value="London" ${defSess === 'London' ? 'selected' : ''}>London</option>
+                  <option value="New York" ${defSess === 'New York' ? 'selected' : ''}>New York</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label class="label">Instrumen</label>
+                <input type="text" id="tm-inst" name="instrument" list="inst-dl" required class="input mono" style="text-transform:uppercase;" value="${escapeHtml(defInst)}" />
+                <datalist id="inst-dl">${getAllInstruments().map(i => `<option value="${escapeHtml(i)}"></option>`).join('')}</datalist>
+              </div>
+              <div>
+                <label class="label">Arah</label>
+                <select id="tm-direction" name="direction" class="input">
+                  <option value="Buy" ${modalState.direction === 'Buy' ? 'selected' : ''}>Buy</option>
+                  <option value="Sell" ${modalState.direction === 'Sell' ? 'selected' : ''}>Sell</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="label">Time frame</label>
+              <div id="tm-tf-group" class="tf-segmented" role="radiogroup" aria-label="Pilih time frame">
+                ${TIMEFRAMES.map(tf => `
+                  <button type="button" data-tf-opt="${tf}" class="tf-btn trans ${modalState.timeframe === tf ? 'is-active' : ''}">${tf}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div>
+              <label class="label">Mode pencatatan</label>
+              <div class="grid-2" style="padding:3px;border-radius:8px;background:var(--bg-raised);border:1px solid var(--border-hairline);gap:3px;">
+                <button type="button" id="tm-mode-price" class="segmented-btn trans" style="width:100%;">Harga Entry, SL, TP</button>
+                <button type="button" id="tm-mode-manual" class="segmented-btn trans" style="width:100%;">RR Manual / Fleksibel</button>
+              </div>
+            </div>
+
+            <div id="tm-price-section" class="flex-col">
+              <div class="grid-3">
+                <div>
+                  <label class="label">Harga Entry</label>
+                  <input type="number" step="any" id="tm-entry" name="entry" class="input mono tnum" placeholder="2674.20" value="${existing && existing.mode === 'price' ? existing.entry : ''}" />
+                </div>
+                <div>
+                  <label class="label">Stop Loss (SL)</label>
+                  <input type="number" step="any" id="tm-sl" name="sl" class="input mono tnum" placeholder="2667.80" value="${existing && existing.mode === 'price' ? existing.sl : ''}" />
+                </div>
+                <div>
+                  <label class="label">Take Profit (TP)</label>
+                  <input type="number" step="any" id="tm-tp" name="tp" class="input mono tnum" placeholder="2692.10" value="${existing && existing.mode === 'price' ? existing.tp : ''}" />
+                </div>
+              </div>
+
+              <div id="tm-dir-warning" class="hidden flex-between" style="padding:8px 12px;border-radius:8px;background:var(--accent-tint);border:1px solid var(--accent-border);font-size:12px;">
+                <span id="tm-dir-warning-text" class="text-secondary">Posisi TP & SL tidak sesuai arah</span>
+                <button type="button" id="tm-fix-dir-btn" class="text-accent" style="font-weight:500;">Sesuaikan arah</button>
+              </div>
+
+              <div>
+                <label class="label">Risiko per trade (USD)</label>
+                <input type="number" step="any" id="tm-risk-price" name="riskPrice" class="input mono tnum" value="${existing ? existing.risk : 100}" />
+              </div>
+
+              <div class="flex-col mono tnum" style="padding:12px 14px;border-radius:10px;background:var(--bg-raised);gap:6px;font-size:12px;">
+                <div class="flex-between"><span class="text-muted">Jarak SL / TP</span><span id="lc-dist" class="text-secondary">—</span></div>
+                <div class="flex-between"><span class="text-muted">Rasio RR aktual</span><span id="lc-rr" class="text-primary" style="font-weight:500;">—</span></div>
+                <div class="flex-between divider-t" style="padding-top:6px;"><span class="text-muted">Jika Win (kena TP)</span><span id="lc-win" class="text-win">—</span></div>
+                <div class="flex-between"><span class="text-muted">Jika Lose (kena SL)</span><span id="lc-lose" class="text-lose">—</span></div>
+              </div>
+            </div>
+
+            <div id="tm-manual-section" class="flex-col hidden">
+              <div class="grid-3">
+                <div>
+                  <label class="label">Nominal hasil (USD)</label>
+                  <input type="number" step="any" id="tm-manual-pnl" name="manualPnl" class="input mono tnum" placeholder="150" value="${existing && existing.mode === 'manual' && existing.manualPnl !== '' ? Math.abs(existing.manualPnl) : ''}" />
+                </div>
+                <div>
+                  <label class="label">Risiko awal (USD)</label>
+                  <input type="number" step="any" id="tm-risk-manual" name="riskManual" class="input mono tnum" value="${existing ? existing.risk : 100}" />
+                </div>
+                <div>
+                  <label class="label">RR opsional</label>
+                  <input type="number" step="0.01" id="tm-manual-rr" name="manualRR" class="input mono tnum" placeholder="Kosongkan jika tidak" value="${existing && existing.mode === 'manual' && existing.manualRR !== '' ? existing.manualRR : ''}" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="label">Status eksekusi</label>
+              <div class="grid-2">
+                <button type="button" id="tm-status-win" class="btn mono trans">Win · TP</button>
+                <button type="button" id="tm-status-lose" class="btn mono trans">Lose · SL</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex-between" style="margin-bottom:4px;">
+                <label class="label" style="margin:0;">Bukti transaksi (gambar, maks 4)</label>
+                <span id="tm-img-count" class="mono text-muted" style="font-size:11px;">0 / 4</span>
+              </div>
+              <div id="tm-dropzone" class="dropzone trans" tabindex="0">
+                <input type="file" id="tm-file-input" accept="image/*" multiple class="hidden" />
+                <div class="flex-row" style="justify-content:center;margin-bottom:4px;">
+                  <span class="ico-box">${ICONS.upload}</span>
+                  <span style="font-size:13px;" class="text-primary">Pilih gambar, seret ke sini, atau tempel (Ctrl+V)</span>
+                </div>
+                <div style="font-size:11px;" class="text-muted">PNG, JPG, WebP · Dikompresi otomatis maks 1200px</div>
+              </div>
+              <div id="tm-img-list" class="thumb-grid" style="margin-top:8px;"></div>
+            </div>
+
+            <div>
+              <label class="label">Aturan kustom</label>
+              <div id="tm-rules-wrap" class="flex-row" style="flex-wrap:wrap;gap:6px;"></div>
+            </div>
+
+            <div>
+              <label class="label">Catatan evaluasi (opsional)</label>
+              <textarea name="notes" rows="2" class="input" placeholder="Konteks pasar atau catatan eksekusi">${existing ? escapeHtml(existing.notes) : ''}</textarea>
+            </div>
+
+            <div class="flex-row divider-t" style="justify-content:flex-end;padding-top:12px;">
+              <button type="button" id="tm-cancel-btn" class="btn btn-ghost">Batal</button>
+              <button type="submit" class="btn btn-primary">Simpan trade</button>
+            </div>
+          </form>
+        `;
+
+        document.getElementById('modal-backdrop').classList.remove('hidden');
+        bindTradeModalEvents();
+      }
+
+      function bindTradeModalEvents() {
+        const btnPrice = document.getElementById('tm-mode-price');
+        const btnManual = document.getElementById('tm-mode-manual');
+        const secPrice = document.getElementById('tm-price-section');
+        const secManual = document.getElementById('tm-manual-section');
+        const btnWin = document.getElementById('tm-status-win');
+        const btnLose = document.getElementById('tm-status-lose');
+        const entryIn = document.getElementById('tm-entry');
+        const slIn = document.getElementById('tm-sl');
+        const tpIn = document.getElementById('tm-tp');
+        const riskPriceIn = document.getElementById('tm-risk-price');
+        const dirSel = document.getElementById('tm-direction');
+        const instIn = document.getElementById('tm-inst');
+        const sessSel = document.getElementById('tm-session');
+        const warnBox = document.getElementById('tm-dir-warning');
+        const warnText = document.getElementById('tm-dir-warning-text');
+        const dropzone = document.getElementById('tm-dropzone');
+        const fileInput = document.getElementById('tm-file-input');
+
+        let suggestedDir = null;
+
+        function renderModalImages() {
+          const list = document.getElementById('tm-img-list');
+          document.getElementById('tm-img-count').textContent = `${modalState.images.length} / 4`;
+          dropzone.classList.toggle('hidden', modalState.images.length >= 4);
+          if (modalState.images.length === 0) { list.innerHTML = ''; return; }
+          list.innerHTML = modalState.images.map((im, idx) => `
+            <div class="thumb-card">
+              <div class="thumb-img-btn" style="cursor:default;">
+                <img src="${im.dataUrl}" alt="Pratinjau bukti" />
+              </div>
+              <div style="padding:6px 8px;display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--border-hairline);">
+                <input type="text" data-img-caption="${idx}" class="input" style="height:26px;font-size:11px;padding:0 8px;" placeholder="Label singkat (opsional)" value="${escapeHtml(im.caption || '')}" />
+                <div class="flex-between">
+                  <span class="mono text-muted" style="font-size:10px;">${im.sizeKb || 0} KB</span>
+                  <button type="button" data-rm-modal-img="${idx}" class="text-lose" style="font-size:11px;">Hapus</button>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        async function handleFiles(fileList) {
+          const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+          if (files.length === 0) return;
+          const remaining = 4 - modalState.images.length;
+          for (const f of files.slice(0, remaining)) {
+            try {
+              const compressed = await compressImageFile(f);
+              modalState.images.push(compressed);
+            } catch (err) { showToast('Gagal memproses gambar'); }
+          }
+          renderModalImages();
+          updateLiveCalc(false);
+        }
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => { handleFiles(e.target.files); fileInput.value = ''; });
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('is-dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+        dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('is-dragover'); handleFiles(e.dataTransfer.files); });
+
+        document.getElementById('tm-img-list').addEventListener('input', (e) => {
+          const idx = e.target.dataset.imgCaption;
+          if (idx !== undefined && modalState.images[idx]) modalState.images[idx].caption = e.target.value;
+        });
+        document.getElementById('tm-img-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-rm-modal-img]');
+          if (!btn) return;
+          modalState.images.splice(Number(btn.dataset.rmModalImg), 1);
+          renderModalImages();
+          updateLiveCalc(false);
+        });
+
+        window._handleModalPaste = (e) => {
+          if (activeModalType !== 'trade') return;
+          const items = e.clipboardData?.items;
+          if (!items) return;
+          const imgs = [];
+          for (const it of items) {
+            if (it.type.startsWith('image/')) {
+              const f = it.getAsFile();
+              if (f) imgs.push(f);
+            }
+          }
+          if (imgs.length > 0) {
+            e.preventDefault();
+            handleFiles(imgs);
+            showToast('Gambar ditempel dari clipboard');
+          }
+        };
+
+        function syncModeUI() {
+          btnPrice.classList.toggle('is-active', modalState.mode === 'price');
+          btnManual.classList.toggle('is-active', modalState.mode === 'manual');
+          secPrice.classList.toggle('hidden', modalState.mode !== 'price');
+          secManual.classList.toggle('hidden', modalState.mode !== 'manual');
+          updateLiveCalc(false);
+        }
+
+        function syncStatusUI() {
+          const isW = modalState.status === 'Win';
+          btnWin.style.background = isW ? 'var(--win-tint)' : 'var(--bg-raised)';
+          btnWin.style.border = `1px solid ${isW ? 'var(--win-border)' : 'var(--border-hairline)'}`;
+          btnWin.style.color = isW ? 'var(--win)' : 'var(--text-muted)';
+
+          btnLose.style.background = !isW ? 'var(--lose-tint)' : 'var(--bg-raised)';
+          btnLose.style.border = `1px solid ${!isW ? 'var(--lose-border)' : 'var(--border-hairline)'}`;
+          btnLose.style.color = !isW ? 'var(--lose)' : 'var(--text-muted)';
+        }
+
+        function updateLiveCalc(autoDir = false) {
+          const inst = instIn.value.trim().toUpperCase() || 'XAUUSD';
+          const entry = parseFloat(entryIn.value);
+          const sl = parseFloat(slIn.value);
+          const tp = parseFloat(tpIn.value);
+          const risk = parseFloat(riskPriceIn.value) || 0;
+
+          if (modalState.mode === 'price' && !isNaN(entry) && !isNaN(sl) && !isNaN(tp) && entry !== sl) {
+            if (tp > entry && sl < entry) suggestedDir = 'Buy';
+            else if (tp < entry && sl > entry) suggestedDir = 'Sell';
+            else suggestedDir = null;
+
+            if (autoDir && suggestedDir) { dirSel.value = suggestedDir; modalState.direction = suggestedDir; }
+            if (suggestedDir && dirSel.value !== suggestedDir) {
+              warnText.textContent = `TP & SL mengarah ke ${suggestedDir}, arah saat ini ${dirSel.value}`;
+              warnBox.classList.remove('hidden');
+            } else { warnBox.classList.add('hidden'); }
+            const slDist = Math.abs(entry - sl);
+            const tpDist = Math.abs(tp - entry);
+            const rr = tpDist / slDist;
+            document.getElementById('lc-dist').textContent = `SL ${fmtDistance(slDist, inst)} · TP ${fmtDistance(tpDist, inst)}`;
+            document.getElementById('lc-rr').textContent = fmtRRRatio(rr);
+            document.getElementById('lc-win').textContent = `${fmtR(rr)} (${fmtUSD(risk * rr)})`;
+            document.getElementById('lc-lose').textContent = `-1.00R (${fmtUSD(-risk)})`;
+          } else {
+            warnBox.classList.add('hidden');
+            document.getElementById('lc-dist').textContent = '—';
+            document.getElementById('lc-rr').textContent = '—';
+            document.getElementById('lc-win').textContent = '—';
+            document.getElementById('lc-lose').textContent = '—';
+          }
+
+          const preview = {
+            date: document.querySelector('#trade-modal-form [name="date"]').value,
+            instrument: inst,
+            timeframe: modalState.timeframe,
+            session: sessSel.value,
+            direction: dirSel.value,
+            mode: modalState.mode,
+            entry, sl, tp,
+            risk: modalState.mode === 'price' ? risk : (parseFloat(document.getElementById('tm-risk-manual').value) || 0),
+            manualRR: document.getElementById('tm-manual-rr').value,
+            manualPnl: document.getElementById('tm-manual-pnl').value,
+            status: modalState.status,
+            rules: modalState.rules,
+            images: modalState.images
+          };
+
+          document.getElementById('tm-rules-wrap').innerHTML = data.rules.map(r => {
+            if (r.type === 'checklist') {
+              const checked = Boolean(modalState.rules[r.id]);
+              return `<button type="button" data-modal-rule="${r.id}" class="rule-chip rule-chip-btn trans ${checked ? 'is-met' : 'is-broken'}"><span class="dot ${checked ? 'dot-win' : 'dot-muted'}"></span>${escapeHtml(r.id)} · ${escapeHtml(r.name)}</button>`;
+            }
+            const met = evaluateRule(r, preview);
+            return `<span class="rule-chip ${met ? 'is-met' : 'is-broken'}"><span class="dot ${met ? 'dot-accent' : 'dot-muted'}"></span>${escapeHtml(r.id)} · ${escapeHtml(r.name)}</span>`;
+          }).join('');
+        }
+
+        btnPrice.addEventListener('click', () => { modalState.mode = 'price'; syncModeUI(); });
+        btnManual.addEventListener('click', () => { modalState.mode = 'manual'; syncModeUI(); });
+        btnWin.addEventListener('click', () => { modalState.status = 'Win'; syncStatusUI(); updateLiveCalc(false); });
+        btnLose.addEventListener('click', () => { modalState.status = 'Lose'; syncStatusUI(); updateLiveCalc(false); });
+        document.getElementById('tm-tf-group').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-tf-opt]');
+          if (!btn) return;
+          modalState.timeframe = btn.dataset.tfOpt;
+          document.querySelectorAll('#tm-tf-group [data-tf-opt]').forEach(el => {
+            el.classList.toggle('is-active', el.dataset.tfOpt === modalState.timeframe);
+          });
+          updateLiveCalc(false);
+        });
+        [entryIn, slIn, tpIn].forEach(el => el.addEventListener('input', () => updateLiveCalc(true)));
+        [riskPriceIn, instIn, sessSel, dirSel, document.getElementById('tm-manual-rr'), document.getElementById('tm-risk-manual'), document.getElementById('tm-manual-pnl')]
+          .forEach(el => el.addEventListener('input', () => updateLiveCalc(false)));
+
+        document.getElementById('tm-fix-dir-btn').addEventListener('click', () => {
+          if (suggestedDir) { dirSel.value = suggestedDir; modalState.direction = suggestedDir; updateLiveCalc(false); }
+        });
+
+        document.getElementById('tm-rules-wrap').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-modal-rule]');
+          if (!b) return;
+          modalState.rules[b.dataset.modalRule] = !modalState.rules[b.dataset.modalRule];
+          updateLiveCalc(false);
+        });
+
+        document.getElementById('tm-cancel-btn').addEventListener('click', closeModal);
+
+        document.getElementById('trade-modal-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const date = fd.get('date');
+          const payload = {
+            id: modalState.editId || ('tr-' + Date.now()),
+            date,
+            time: fd.get('time') || '14:30',
+            instrument: String(fd.get('instrument')).trim().toUpperCase(),
+            timeframe: modalState.timeframe || 'H1',
+            session: fd.get('session'),
+            direction: fd.get('direction'),
+            mode: modalState.mode,
+            status: modalState.status,
+            rules: { ...modalState.rules },
+            images: modalState.images.map(x => ({ ...x })),
+            notes: String(fd.get('notes') || '').trim()
+          };
+
+          if (modalState.mode === 'price') {
+            payload.entry = parseFloat(fd.get('entry')) || 0;
+            payload.sl = parseFloat(fd.get('sl')) || 0;
+            payload.tp = parseFloat(fd.get('tp')) || 0;
+            payload.risk = parseFloat(fd.get('riskPrice')) || 0;
+          } else {
+            payload.manualRR = fd.get('manualRR') !== '' ? parseFloat(fd.get('manualRR')) : '';
+            payload.risk = parseFloat(fd.get('riskManual')) || 0;
+            payload.manualPnl = fd.get('manualPnl') !== '' ? Math.abs(parseFloat(fd.get('manualPnl'))) : '';
+          }
+
+          if (modalState.editId) {
+            const idx = data.trades.findIndex(t => t.id === modalState.editId);
+            if (idx !== -1) data.trades[idx] = payload;
+          } else {
+            data.trades.push(payload);
+            ui.selectedDate = date;
+            const [y, m] = date.split('-').map(Number);
+            ui.calYear = y; ui.calMonth = m - 1;
+            ui.selectedJournalId = payload.id;
+          }
+
+          if (saveData()) {
+            closeModal();
+            renderApp();
+            showToast(modalState.editId ? 'Data trade diperbarui' : 'Trade berhasil dicatat');
+          }
+        });
+
+        renderModalImages();
+        syncModeUI();
+        syncStatusUI();
+      }
+
+      // =========================================================================
+      // MODAL: KEAMANAN & DATA
+      // =========================================================================
+      function openSecurityModal() {
+        activeModalType = 'security';
+        document.getElementById('modal-title').textContent = 'Keamanan & data';
+        const idleVal = auth?.idleMinutes ?? 15;
+        const reqReload = auth?.requireOnReload !== false;
+
+        document.getElementById('modal-body').innerHTML = `
+          <div class="flex-col" style="gap:20px;">
+            <form id="change-pw-form" class="flex-col" style="padding:16px;border-radius:12px;background:var(--bg-raised);border:1px solid var(--border-hairline);">
+              <div style="font-size:13px;font-weight:500;" class="text-primary">Ubah kata sandi akses</div>
+              <div>
+                <label class="label">Kata sandi lama</label>
+                <input type="password" id="sec-old-pw" required class="input" placeholder="Masukkan sandi saat ini" />
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="label">Kata sandi baru</label>
+                  <input type="password" id="sec-new-pw" required minlength="4" class="input" placeholder="Minimal 4 karakter" />
+                </div>
+                <div>
+                  <label class="label">Konfirmasi sandi baru</label>
+                  <input type="password" id="sec-new-pw2" required minlength="4" class="input" placeholder="Ulangi sandi baru" />
+                </div>
+              </div>
+              <div>
+                <label class="label">Petunjuk sandi baru (opsional)</label>
+                <input type="text" id="sec-new-hint" class="input" value="${escapeHtml(auth?.hint || '')}" placeholder="Petunjuk singkat" />
+              </div>
+              <div id="sec-pw-err" class="hidden text-lose" style="font-size:12px;"></div>
+              <div class="flex-row" style="justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary btn-sm">Perbarui sandi</button>
+              </div>
+            </form>
+
+            <div class="flex-col" style="padding:16px;border-radius:12px;background:var(--bg-raised);border:1px solid var(--border-hairline);">
+              <div style="font-size:13px;font-weight:500;" class="text-primary">Preferensi kunci</div>
+              <div class="flex-between">
+                <div>
+                  <div style="font-size:13px;" class="text-primary">Kunci otomatis saat idle</div>
+                  <div style="font-size:12px;" class="text-muted">Kunci layar otomatis jika tidak ada aktivitas</div>
+                </div>
+                <select id="sec-idle-select" class="input" style="width:140px;">
+                  <option value="0" ${idleVal === 0 ? 'selected' : ''}>Nonaktif</option>
+                  <option value="5" ${idleVal === 5 ? 'selected' : ''}>5 menit</option>
+                  <option value="15" ${idleVal === 15 ? 'selected' : ''}>15 menit</option>
+                  <option value="30" ${idleVal === 30 ? 'selected' : ''}>30 menit</option>
+                </select>
+              </div>
+
+              <div class="flex-between divider-t" style="padding-top:12px;">
+                <div>
+                  <div style="font-size:13px;" class="text-primary">Minta sandi setiap muat ulang halaman</div>
+                  <div style="font-size:12px;" class="text-muted">Nonaktifkan untuk tetap terbuka di browser ini</div>
+                </div>
+                <input type="checkbox" id="sec-reload-toggle" ${reqReload ? 'checked' : ''} style="width:18px;height:18px;accent-color:#BE6C11;cursor:pointer;" />
+              </div>
+            </div>
+
+            <div class="flex-col" style="padding:16px;border-radius:12px;background:var(--bg-raised);border:1px solid var(--border-hairline);">
+              <div style="font-size:13px;font-weight:500;" class="text-primary">Cadangan data JSON</div>
+              <div style="font-size:12px;" class="text-secondary">Ekspor atau impor seluruh buku jurnal, aturan kustom, dan gambar bukti dalam satu file JSON</div>
+              <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+                <button type="button" id="sec-export-btn" class="btn btn-surface btn-sm trans">Ekspor JSON</button>
+                <label class="btn btn-surface btn-sm trans" style="cursor:pointer;">
+                  Impor JSON
+                  <input type="file" id="sec-import-input" accept="application/json,.json" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('modal-backdrop').classList.remove('hidden');
+
+        document.getElementById('change-pw-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('sec-pw-err');
+          const oldPw = document.getElementById('sec-old-pw').value;
+          const newPw = document.getElementById('sec-new-pw').value;
+          const newPw2 = document.getElementById('sec-new-pw2').value;
+          const hint = document.getElementById('sec-new-hint').value.trim();
+
+          const oldHash = await hashPassword(oldPw);
+          if (!auth || oldHash !== auth.hash) {
+            errEl.textContent = 'Kata sandi lama tidak sesuai';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (newPw.length < 4 || newPw !== newPw2) {
+            errEl.textContent = 'Kata sandi baru minimal 4 karakter dan harus cocok';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          auth.hash = await hashPassword(newPw);
+          auth.hint = hint;
+          saveAuth(auth);
+          errEl.classList.add('hidden');
+          e.target.reset();
+          showToast('Kata sandi diperbarui');
+        });
+
+        document.getElementById('sec-idle-select').addEventListener('change', (e) => {
+          if (!auth) return;
+          auth.idleMinutes = parseInt(e.target.value, 10) || 0;
+          saveAuth(auth);
+          resetIdleTimer();
+          showToast('Pengaturan kunci idle disimpan');
+        });
+
+        document.getElementById('sec-reload-toggle').addEventListener('change', (e) => {
+          if (!auth) return;
+          auth.requireOnReload = e.target.checked;
+          saveAuth(auth);
+          if (auth.requireOnReload) localStorage.removeItem(UNLOCK_LOCAL_KEY);
+          else localStorage.setItem(UNLOCK_LOCAL_KEY, '1');
+          showToast('Preferensi sesi diperbarui');
+        });
+
+        document.getElementById('sec-export-btn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `lembar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('File cadangan JSON diunduh');
+        });
+
+        document.getElementById('sec-import-input').addEventListener('change', (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (parsed && Array.isArray(parsed.trades) && Array.isArray(parsed.rules)) {
+                parsed.trades.forEach(tr => {
+                  if (!Array.isArray(tr.images)) tr.images = [];
+                  if (!tr.timeframe || !TIMEFRAMES.includes(tr.timeframe)) tr.timeframe = 'H1';
+                });
+                data = parsed;
+                if (saveData()) { closeModal(); renderApp(); showToast('Data JSON berhasil diimpor'); }
+              } else { showToast('Format file JSON tidak valid'); }
+            } catch (err) { showToast('Gagal membaca file JSON'); }
+          };
+          reader.readAsText(f);
+        });
+      }
+
+      function closeModal() {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+        activeModalType = null;
+        window._handleModalPaste = null;
+      }
+
+      // =========================================================================
+      // MAIN RENDER & GLOBAL EVENTS
+      // =========================================================================
+      function renderApp() {
+        if (!isUnlocked) return;
+        renderSidebar();
+        if (ui.activeView === 'kalender') renderKalenderView();
+        else if (ui.activeView === 'backtest') renderBacktestView();
+        else if (ui.activeView === 'jurnal') renderJurnalView();
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('sidebar').classList.remove('is-open');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+        document.getElementById('close-sidebar-btn').classList.add('hidden');
+      }
+
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.add('is-open');
+        document.getElementById('sidebar-backdrop').classList.remove('hidden');
+        document.getElementById('close-sidebar-btn').classList.remove('hidden');
+      });
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+
+      const handleNewTrade = () => { closeMobileSidebar(); openTradeModal(null, ui.selectedDate); };
+      document.getElementById('sidebar-cta-btn').addEventListener('click', handleNewTrade);
+      document.getElementById('mobile-cta-btn').addEventListener('click', handleNewTrade);
+      document.getElementById('lock-now-btn').addEventListener('click', () => lockApp(true));
+      document.getElementById('mobile-lock-btn').addEventListener('click', () => lockApp(true));
+      document.getElementById('open-security-btn').addEventListener('click', () => { closeMobileSidebar(); openSecurityModal(); });
+
+      document.getElementById('sidebar').addEventListener('click', (e) => {
+        const navBtn = e.target.closest('.nav-item[data-nav]');
+        if (navBtn) {
+          ui.activeView = navBtn.dataset.nav;
+          ui.pendingDeleteId = null;
+          closeMobileSidebar();
+          renderApp();
+        }
+      });
+
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') closeModal();
+      });
+
+      document.addEventListener('paste', (e) => {
+        if (typeof window._handleModalPaste === 'function') window._handleModalPaste(e);
+      });
+
+      const appContent = document.getElementById('app-content');
+      appContent.addEventListener('click', (e) => {
+        const t = e.target;
+
+        const lbBtn = t.closest('[data-open-lb]');
+        if (lbBtn) {
+          e.stopPropagation();
+          const [tid, idx] = lbBtn.dataset.openLb.split('|');
+          openLightbox(tid, parseInt(idx, 10) || 0);
+          return;
+        }
+
+        const delImgBtn = t.closest('[data-inspector-del-img]');
+        if (delImgBtn) {
+          const [tid, imgId] = delImgBtn.dataset.inspectorDelImg.split('|');
+          const trade = data.trades.find(x => x.id === tid);
+          if (trade && Array.isArray(trade.images)) {
+            trade.images = trade.images.filter(im => im.id !== imgId);
+            saveData(); renderApp(); showToast('Gambar bukti dihapus');
+          }
+          return;
+        }
+
+        const flipBtn = t.closest('[data-flip-status]');
+        if (flipBtn) {
+          e.stopPropagation();
+          const trade = data.trades.find(x => x.id === flipBtn.dataset.flipStatus);
+          if (trade) {
+            trade.status = trade.status === 'Win' ? 'Lose' : 'Win';
+            saveData(); renderApp();
+            showToast(`${trade.instrument} diubah ke ${trade.status === 'Win' ? 'Win · TP' : 'Lose · SL'}`);
+          }
+          return;
+        }
+
+        const setStBtn = t.closest('[data-set-status]');
+        if (setStBtn) {
+          const [id, st] = setStBtn.dataset.setStatus.split('|');
+          const trade = data.trades.find(x => x.id === id);
+          if (trade && trade.status !== st) { trade.status = st; saveData(); renderApp(); }
+          return;
+        }
+
+        const toggleTR = t.closest('[data-toggle-trade-rule]');
+        if (toggleTR) {
+          e.stopPropagation();
+          const [tid, rid] = toggleTR.dataset.toggleTradeRule.split('|');
+          const trade = data.trades.find(x => x.id === tid);
+          if (trade) {
+            if (!trade.rules) trade.rules = {};
+            trade.rules[rid] = !trade.rules[rid];
+            saveData(); renderApp();
+          }
+          return;
+        }
+
+        const editBtn = t.closest('[data-edit-trade]');
+        if (editBtn) { openTradeModal(editBtn.dataset.editTrade); return; }
+        const delBtn = t.closest('[data-del-trade]');
+        if (delBtn) { ui.pendingDeleteId = delBtn.dataset.delTrade; renderApp(); return; }
+        const confirmDel = t.closest('[data-confirm-del]');
+        if (confirmDel) {
+          const id = confirmDel.dataset.confirmDel;
+          data.trades = data.trades.filter(x => x.id !== id);
+          ui.pendingDeleteId = null;
+          if (ui.selectedJournalId === id) ui.selectedJournalId = null;
+          saveData(); renderApp(); showToast('Trade dihapus');
+          return;
+        }
+        if (t.closest('[data-cancel-del]')) { ui.pendingDeleteId = null; renderApp(); return; }
+
+        if (t.closest('#cal-prev-btn')) { const d = new Date(ui.calYear, ui.calMonth - 1, 1); ui.calYear = d.getFullYear(); ui.calMonth = d.getMonth(); renderKalenderView(); return; }
+        if (t.closest('#cal-next-btn')) { const d = new Date(ui.calYear, ui.calMonth + 1, 1); ui.calYear = d.getFullYear(); ui.calMonth = d.getMonth(); renderKalenderView(); return; }
+        if (t.closest('#cal-today-btn')) { ui.calYear = 2026; ui.calMonth = 11; ui.selectedDate = '2026-12-15'; renderKalenderView(); return; }
+        const unitBtn = t.closest('[data-unit]');
+        if (unitBtn) { ui.calUnit = unitBtn.dataset.unit; renderKalenderView(); return; }
+        const dayBtn = t.closest('[data-cal-date]');
+        if (dayBtn) { ui.selectedDate = dayBtn.dataset.calDate; ui.pendingDeleteId = null; renderKalenderView(); return; }
+        if (t.closest('#cal-add-on-date-btn')) { openTradeModal(null, ui.selectedDate); return; }
+
+        const logicBtn = t.closest('[data-bt-logic]');
+        if (logicBtn) { ui.btLogic = logicBtn.dataset.btLogic; renderBacktestView(); return; }
+        const btTabBtn = t.closest('[data-bt-tab]');
+        if (btTabBtn) { ui.btTab = btTabBtn.dataset.btTab; renderBacktestView(); return; }
+        if (t.closest('#bt-toggle-rule-btn')) { ui.showRuleForm = !ui.showRuleForm; renderBacktestView(); return; }
+        if (t.closest('#cancel-rule-form')) { ui.showRuleForm = false; renderBacktestView(); return; }
+        const rTypeBtn = t.closest('[data-rule-type]');
+        if (rTypeBtn) { ui.ruleFormType = rTypeBtn.dataset.ruleType; renderBacktestView(); return; }
+        if (t.closest('#bt-reset-filters')) {
+          data.rules.forEach(r => { r.filterActive = false; });
+          ui.btInst = 'ALL'; ui.btSession = 'ALL';
+          saveData(); renderApp(); return;
+        }
+        const delRuleBtn = t.closest('[data-del-rule]');
+        if (delRuleBtn) { ui.pendingDeleteId = 'rule-' + delRuleBtn.dataset.delRule; renderBacktestView(); return; }
+        const confirmDelRule = t.closest('[data-confirm-del-rule]');
+        if (confirmDelRule) {
+          const rid = confirmDelRule.dataset.confirmDelRule;
+          data.rules = data.rules.filter(r => r.id !== rid);
+          data.trades.forEach(tr => { if (tr.rules) delete tr.rules[rid]; });
+          ui.pendingDeleteId = null;
+          saveData(); renderApp(); showToast(`Aturan ${rid} dihapus`); return;
+        }
+
+        const selRow = t.closest('[data-select-journal]');
+        if (selRow) { ui.selectedJournalId = selRow.dataset.selectJournal; ui.pendingDeleteId = null; renderJurnalView(); return; }
+      });
+
+      appContent.addEventListener('change', async (e) => {
+        if (e.target.matches('[data-inspector-upload]')) {
+          const tid = e.target.dataset.inspectorUpload;
+          const trade = data.trades.find(x => x.id === tid);
+          if (!trade) return;
+          if (!Array.isArray(trade.images)) trade.images = [];
+          const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
+          const rem = 4 - trade.images.length;
+          for (const f of files.slice(0, rem)) {
+            try {
+              const comp = await compressImageFile(f);
+              trade.images.push(comp);
+            } catch (err) {}
+          }
+          if (saveData()) { renderApp(); showToast('Gambar bukti ditambahkan'); }
+          e.target.value = '';
+          return;
+        }
+
+        if (e.target.id === 'cal-inst-select') { ui.calInstrument = e.target.value; renderKalenderView(); }
+        else if (e.target.id === 'cal-tf-select') { ui.calTimeframe = e.target.value; renderKalenderView(); }
+        else if (e.target.id === 'bt-inst-select') { ui.btInst = e.target.value; renderBacktestView(); }
+        else if (e.target.id === 'bt-sess-select') { ui.btSession = e.target.value; renderBacktestView(); }
+        else if (e.target.matches('[data-toggle-rule-filter]')) {
+          const r = data.rules.find(x => x.id === e.target.dataset.toggleRuleFilter);
+          if (r) { r.filterActive = e.target.checked; saveData(); renderApp(); }
+        }
+        else if (e.target.id === 'rule-param-select') { ui.ruleFormParam = e.target.value; renderBacktestView(); }
+        else if (e.target.id === 'jurnal-status-select') { ui.jStatus = e.target.value; renderJurnalView(); }
+        else if (e.target.id === 'jurnal-inst-select') { ui.jInstrument = e.target.value; renderJurnalView(); }
+        else if (e.target.id === 'jurnal-tf-select') { ui.jTimeframe = e.target.value; renderJurnalView(); }
+        else if (e.target.id === 'jurnal-proof-select') { ui.jProof = e.target.value; renderJurnalView(); }
+        else if (e.target.id === 'jurnal-rule-select') { ui.jRule = e.target.value; renderJurnalView(); }
+      });
+
+      appContent.addEventListener('input', (e) => {
+        if (e.target.id === 'jurnal-search-input') {
+          ui.jSearch = e.target.value;
+          renderJurnalView();
+          const inp = document.getElementById('jurnal-search-input');
+          if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        }
+      });
+
+      appContent.addEventListener('submit', (e) => {
+        if (e.target.id !== 'inline-rule-form') return;
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const newId = nextRuleCode();
+        if (ui.ruleFormType === 'checklist') {
+          const name = String(fd.get('name') || '').trim();
+          if (!name) return;
+          data.rules.push({ id: newId, name, type: 'checklist', filterActive: false });
+        } else {
+          const param = String(fd.get('param'));
+          const operator = String(fd.get('operator'));
+          const value = String(fd.get('value') || '').trim();
+          const labels = { rr: 'Rasio RR', risk: 'Risiko USD', instrument: 'Instrumen', timeframe: 'Time frame', session: 'Sesi', direction: 'Arah', mode: 'Mode', proof: 'Bukti', day: 'Hari' };
+          data.rules.push({ id: newId, name: `${labels[param] || param} ${operator} ${value}`, type: 'auto', param, operator, value, filterActive: false });
+        }
+        ui.showRuleForm = false;
+        saveData(); renderApp();
+        showToast(`Aturan ${newId} ditambahkan`);
+      });
+
+      // Global Keyboard Shortcuts (Active Quietly)
+      document.addEventListener('keydown', (e) => {
+        if (!isUnlocked) return;
+        const lbOpen = !document.getElementById('lightbox').classList.contains('hidden');
+        if (lbOpen) {
+          if (e.key === 'Escape') closeLightbox();
+          else if (e.key === 'ArrowLeft') document.getElementById('lb-prev-btn').click();
+          else if (e.key === 'ArrowRight') document.getElementById('lb-next-btn').click();
+          return;
+        }
+        if (e.key === 'Escape') { closeModal(); closeMobileSidebar(); return; }
+
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.key === '1') { ui.activeView = 'kalender'; renderApp(); }
+        else if (e.key === '2') { ui.activeView = 'backtest'; renderApp(); }
+        else if (e.key === '3') { ui.activeView = 'jurnal'; renderApp(); }
+        else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); handleNewTrade(); }
+        else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); lockApp(true); }
+        else if (e.key === '/') {
+          e.preventDefault();
+          if (ui.activeView !== 'jurnal') { ui.activeView = 'jurnal'; renderApp(); }
+          const s = document.getElementById('jurnal-search-input');
+          if (s) s.focus();
+        }
+      });
+
+      // Boot Security Gate
+      checkInitialUnlock();
+    })();
+  </script>
+</body>
+</html>

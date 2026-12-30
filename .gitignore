@@ -1,0 +1,14 @@
+# Secrets & environment
+.env
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# Dependencies & build
+frontend/node_modules/
+frontend/dist/
+
+# Private uploaded proofs
+backend/storage/proofs/*
+!backend/storage/proofs/.htaccess
+!backend/storage/proofs/.gitkeep

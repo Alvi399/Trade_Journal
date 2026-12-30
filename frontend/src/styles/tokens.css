@@ -1,0 +1,55 @@
+/* =========================================================================
+   UNSLOP DESIGN TOKENS — DARK LEDGER PALETTE
+   Quiet dark charcoal-forest surfaces with warm off-white ink & copper accent
+   ========================================================================= */
+:root {
+  color-scheme: dark;
+
+  --bg-canvas: #121614;
+  --bg-sidebar: #0E1210;
+  --bg-surface: #181D1A;
+  --bg-raised: #202622;
+  --bg-hover: #28302B;
+
+  --border-hairline: rgba(236, 232, 222, 0.09);
+  --border-strong: rgba(236, 232, 222, 0.18);
+  --border-sand: #5E4E3B;
+
+  --text-primary: #ECE8DE;
+  --text-secondary: #A9B2AB;
+  --text-muted: #7C877F;
+
+  --btn-primary-bg: #ECE8DE;
+  --btn-primary-hover: #DAD3C5;
+  --btn-primary-text: #121614;
+
+  --accent: #D68B3A;
+  --accent-ink: #E6A861;
+  --accent-tint: rgba(214, 139, 58, 0.14);
+  --accent-border: rgba(214, 139, 58, 0.40);
+
+  --sand-tint: rgba(207, 172, 127, 0.10);
+
+  --win: #56B882;
+  --win-tint: rgba(86, 184, 130, 0.12);
+  --win-border: rgba(86, 184, 130, 0.34);
+
+  --lose: #E07468;
+  --lose-tint: rgba(224, 116, 104, 0.12);
+  --lose-border: rgba(224, 116, 104, 0.34);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+  --r-panel: 14px;
+  --r-card: 12px;
+  --r-control: 8px;
+  --r-chip: 6px;
+
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --ease-quiet: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-enter: 220ms;
+}
