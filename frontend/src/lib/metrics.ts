@@ -3,6 +3,7 @@ import {
   MONTHS_SHORT_ID,
   Rule,
   RulePreset,
+  Session,
   TF_WEIGHT,
   Timeframe,
   Trade,
@@ -96,6 +97,111 @@ export function getTodayIso(): string {
 export function getNowTimeHM(): string {
   const now = new Date();
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+export interface DetectedSessionInfo {
+  session: Session;
+  londonDst: boolean;
+  nyDst: boolean;
+  londonOpenWib: string;
+  nyOpenWib: string;
+  overlap: string | null;
+  statusLabel: string;
+}
+
+function getLocalHourAndOffsetMinutes(utcDate: Date, timeZone: string): { hour: number; offsetMin: number } {
+  const hourFmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  });
+  const hour = parseInt(hourFmt.format(utcDate), 10);
+
+  // Determine exact UTC offset using longOffset / shortOffset fallback
+  const tzParts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    timeZoneName: 'shortOffset',
+  }).formatToParts(utcDate);
+  const tzName = tzParts.find((p) => p.type === 'timeZoneName')?.value || 'GMT+0';
+  const m = /GMT([+-]\d{1,2})(?::(\d{2}))?/.exec(tzName);
+  let offsetMin = 0;
+  if (m) {
+    const h = parseInt(m[1], 10);
+    const min = m[2] ? parseInt(m[2], 10) : 0;
+    offsetMin = h * 60 + (h < 0 ? -min : min);
+  }
+  return { hour, offsetMin };
+}
+
+function formatWibOpen(localOpenHour: number, offsetMin: number): string {
+  // WIB is always UTC+7 (420 minutes)
+  const wibMinutes = (((localOpenHour * 60 - offsetMin + 420) % 1440) + 1440) % 1440;
+  const hh = Math.floor(wibMinutes / 60);
+  const mm = wibMinutes % 60;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+/**
+ * Automatically detects the Forex/Gold trading session from a WIB (UTC+7) date & time,
+ * accounting for Daylight Saving Time (BST/GMT in London, EDT/EST in New York).
+ */
+export function detectTradingSession(dateIso: string, timeHM: string): DetectedSessionInfo {
+  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : getTodayIso();
+  const safeTime = /^\d{2}:\d{2}/.test(timeHM) ? timeHM.slice(0, 5) : getNowTimeHM();
+  const instant = new Date(`${safeDate}T${safeTime}:00+07:00`);
+
+  if (Number.isNaN(instant.getTime())) {
+    return {
+      session: 'London',
+      londonDst: false,
+      nyDst: false,
+      londonOpenWib: '15:00',
+      nyOpenWib: '20:00',
+      overlap: null,
+      statusLabel: 'Standar · London 15:00 · NY 20:00 WIB',
+    };
+  }
+
+  const tokyo = getLocalHourAndOffsetMinutes(instant, 'Asia/Tokyo');
+  const london = getLocalHourAndOffsetMinutes(instant, 'Europe/London');
+  const ny = getLocalHourAndOffsetMinutes(instant, 'America/New_York');
+
+  const londonDst = london.offsetMin === 60; // BST (UTC+1) vs GMT (UTC+0)
+  const nyDst = ny.offsetMin === -240; // EDT (UTC-4) vs EST (UTC-5)
+
+  const londonOpenWib = formatWibOpen(8, london.offsetMin); // 14:00 DST / 15:00 Std
+  const nyOpenWib = formatWibOpen(8, ny.offsetMin); // 19:00 DST / 20:00 Std
+
+  const inAsia = tokyo.hour >= 9 && tokyo.hour < 18; // 07:00–16:00 WIB
+  const inLondon = london.hour >= 8 && london.hour < 17; // 14:00–23:00 or 15:00–00:00 WIB
+  const inNy = ny.hour >= 8 && ny.hour < 17; // 19:00–04:00 or 20:00–05:00 WIB
+
+  let session: Session = 'Asia';
+  if (inNy) session = 'New York';
+  else if (inLondon) session = 'London';
+  else session = 'Asia';
+
+  let overlap: string | null = null;
+  if (inLondon && inNy) overlap = 'London · New York';
+  else if (inAsia && inLondon) overlap = 'Asia · London';
+
+  const modeLabel = londonDst && nyDst
+    ? 'DST'
+    : !londonDst && !nyDst
+      ? 'Standar'
+      : 'Transisi DST';
+
+  const statusLabel = `${modeLabel} · London ${londonOpenWib} · NY ${nyOpenWib} WIB`;
+
+  return {
+    session,
+    londonDst,
+    nyDst,
+    londonOpenWib,
+    nyOpenWib,
+    overlap,
+    statusLabel,
+  };
 }
 
 export function valColor(val: number): string {

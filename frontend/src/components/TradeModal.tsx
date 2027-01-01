@@ -19,6 +19,7 @@ import {
 } from '../types';
 import {
   computeTradeMetrics,
+  detectTradingSession,
   evaluateRule,
   fmtDistance,
   fmtR,
@@ -60,7 +61,8 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const [kind, setKind] = useState<TradeKind>(defaultKind);
   const [date, setDate] = useState(() => getTodayIso());
   const [time, setTime] = useState(() => getNowTimeHM());
-  const [session, setSession] = useState<Session>('London');
+  const [session, setSession] = useState<Session>(() => detectTradingSession(getTodayIso(), getNowTimeHM()).session);
+  const [sessionManual, setSessionManual] = useState(false);
   const [instrument, setInstrument] = useState('XAUUSD');
   const [direction, setDirection] = useState<Direction>('Buy');
   const [timeframe, setTimeframe] = useState<Timeframe>('H1');
@@ -83,10 +85,13 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   useEffect(() => {
     if (!open) return;
     if (editTrade) {
+      const editTime = editTrade.time || getNowTimeHM();
+      const detected = detectTradingSession(editTrade.date, editTime).session;
       setKind(editTrade.kind === 'backtest' ? 'backtest' : 'live');
       setDate(editTrade.date);
-      setTime(editTrade.time || getNowTimeHM());
+      setTime(editTime);
       setSession(editTrade.session);
+      setSessionManual(editTrade.session !== detected);
       setInstrument(editTrade.instrument);
       setDirection(editTrade.direction);
       setTimeframe(editTrade.timeframe || 'H1');
@@ -112,10 +117,12 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       setNotes(editTrade.notes || '');
     } else {
       const todayIso = presetDate || getTodayIso();
+      const nowHM = getNowTimeHM();
       setKind(defaultKind);
       setDate(todayIso);
-      setTime(getNowTimeHM());
-      setSession('London');
+      setTime(nowHM);
+      setSession(detectTradingSession(todayIso, nowHM).session);
+      setSessionManual(false);
       setInstrument('XAUUSD');
       setDirection('Buy');
       setTimeframe('H1');
@@ -229,6 +236,13 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       }
     }
   }
+
+  const detectedSessionInfo = detectTradingSession(date, time);
+
+  useEffect(() => {
+    if (!open || sessionManual) return;
+    setSession(detectedSessionInfo.session);
+  }, [open, sessionManual, detectedSessionInfo.session]);
 
   const parsedParts = (date || getTodayIso()).split('-').map(Number);
   const dateYear = parsedParts[0] || 2026;
@@ -412,14 +426,32 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="label" htmlFor="tr-session">
-                    Sesi
-                  </label>
+                  <div className="flex-between" style={{ marginBottom: 4 }}>
+                    <label className="label" htmlFor="tr-session" style={{ marginBottom: 0 }}>
+                      Sesi (otomatis DST)
+                    </label>
+                    {sessionManual && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        style={{ height: 20, padding: '0 6px', fontSize: 11, color: 'var(--accent-ink)' }}
+                        onClick={() => {
+                          setSessionManual(false);
+                          setSession(detectedSessionInfo.session);
+                        }}
+                      >
+                        Auto ({detectedSessionInfo.session})
+                      </button>
+                    )}
+                  </div>
                   <select
                     id="tr-session"
                     className="input"
                     value={session}
-                    onChange={(e) => setSession(e.target.value as Session)}
+                    onChange={(e) => {
+                      setSession(e.target.value as Session);
+                      setSessionManual(true);
+                    }}
                   >
                     {SESSIONS.map((s) => (
                       <option key={s} value={s}>
@@ -429,50 +461,78 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   </select>
                 </div>
               </div>
+              <div className="mono text-muted" style={{ fontSize: 11, marginTop: -2 }}>
+                {detectedSessionInfo.statusLabel}
+                {detectedSessionInfo.overlap ? ` · Overlap: ${detectedSessionInfo.overlap}` : ''}
+              </div>
             </div>
           ) : (
-            <div className="grid-3">
-              <div>
-                <label className="label" htmlFor="tr-date">
-                  Tanggal
-                </label>
-                <input
-                  id="tr-date"
-                  type="date"
-                  className="input mono tnum"
-                  required
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
+            <div className="flex-col" style={{ gap: 8 }}>
+              <div className="grid-3">
+                <div>
+                  <label className="label" htmlFor="tr-date">
+                    Tanggal
+                  </label>
+                  <input
+                    id="tr-date"
+                    type="date"
+                    className="input mono tnum"
+                    required
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="tr-time">
+                    Waktu (WIB)
+                  </label>
+                  <input
+                    id="tr-time"
+                    type="time"
+                    className="input mono tnum"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <div className="flex-between" style={{ marginBottom: 4 }}>
+                    <label className="label" htmlFor="tr-session" style={{ marginBottom: 0 }}>
+                      Sesi (auto)
+                    </label>
+                    {sessionManual && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        style={{ height: 20, padding: '0 6px', fontSize: 11, color: 'var(--accent-ink)' }}
+                        onClick={() => {
+                          setSessionManual(false);
+                          setSession(detectedSessionInfo.session);
+                        }}
+                      >
+                        Auto
+                      </button>
+                    )}
+                  </div>
+                  <select
+                    id="tr-session"
+                    className="input"
+                    value={session}
+                    onChange={(e) => {
+                      setSession(e.target.value as Session);
+                      setSessionManual(true);
+                    }}
+                  >
+                    {SESSIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div>
-                <label className="label" htmlFor="tr-time">
-                  Waktu
-                </label>
-                <input
-                  id="tr-time"
-                  type="time"
-                  className="input mono tnum"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label" htmlFor="tr-session">
-                  Sesi
-                </label>
-                <select
-                  id="tr-session"
-                  className="input"
-                  value={session}
-                  onChange={(e) => setSession(e.target.value as Session)}
-                >
-                  {SESSIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+              <div className="mono text-muted" style={{ fontSize: 11 }}>
+                {detectedSessionInfo.statusLabel}
+                {detectedSessionInfo.overlap ? ` · Overlap: ${detectedSessionInfo.overlap}` : ''}
               </div>
             </div>
           )}
