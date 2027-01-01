@@ -864,7 +864,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 </span>
               </div>
               <div style={{ fontSize: 12 }} className="text-muted">
-                Otomatis dikompres maks 1200px JPEG · Maks {MAX_PROOFS_PER_TRADE} gambar per trade
+                Auto-convert ke WebP ringan (maks 1200px) · Maks {MAX_PROOFS_PER_TRADE} gambar per trade
               </div>
             </div>
 

@@ -56,8 +56,13 @@ export function compressImageFile(file: File): Promise<ProofImage> {
         ctx.fillStyle = '#181D1A';
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-        const sizeKb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+
+        // Auto-convert all uploads/pastes to a unified lightweight format (WebP, fallback JPEG)
+        let dataUrl = canvas.toDataURL('image/webp', 0.76);
+        if (!dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.76);
+        }
+        const sizeKb = Math.max(1, Math.round(((dataUrl.length - dataUrl.indexOf(',') - 1) * 3) / 4 / 1024));
         const baseName = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 48);
         resolve({
           id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,

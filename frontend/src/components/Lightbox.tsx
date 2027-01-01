@@ -59,7 +59,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
         <div className="flex-row">
           <a
             href={current.dataUrl}
-            download={`${trade.instrument}-${trade.date}-${safeIndex + 1}.jpg`}
+            download={`${trade.instrument}-${trade.date}-${safeIndex + 1}.${current.dataUrl.startsWith('data:image/jpeg') ? 'jpg' : 'webp'}`}
             className="lb-btn trans"
           >
             <Download size={14} strokeWidth={1.5} />
