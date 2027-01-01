@@ -371,10 +371,10 @@ try {
             $notes !== '' ? $notes : null,
         ]);
         $tradeId = (int)$pdo->lastInsertId();
-        syncTradeRelations($pdo, $tradeId, $body, false);
+        $savedImages = syncTradeRelations($pdo, $tradeId, $body, false);
         $pdo->commit();
 
-        sendJson(['ok' => true, 'id' => $clientId], 201);
+        sendJson(['ok' => true, 'id' => $clientId, 'images' => $savedImages], 201);
     }
 
     if ($method === 'PUT' && preg_match('#^/trades/([A-Za-z0-9._-]+)$#', $path, $m)) {
@@ -429,10 +429,10 @@ try {
             $notes !== '' ? $notes : null,
             $tradeId,
         ]);
-        syncTradeRelations($pdo, $tradeId, $body, true);
+        $savedImages = syncTradeRelations($pdo, $tradeId, $body, true);
         $pdo->commit();
 
-        sendJson(['ok' => true, 'id' => $clientId]);
+        sendJson(['ok' => true, 'id' => $clientId, 'images' => $savedImages]);
     }
 
     if ($method === 'PATCH' && preg_match('#^/trades/([A-Za-z0-9._-]+)/status$#', $path, $m)) {

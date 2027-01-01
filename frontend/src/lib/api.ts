@@ -142,12 +142,12 @@ export const api = {
     apiRequest<{ ok: boolean }>(`/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   createTrade: (trade: Trade) =>
-    apiRequest<{ ok: boolean; id: string }>('/trades', {
+    apiRequest<{ ok: boolean; id: string; images?: Trade['images'] }>('/trades', {
       method: 'POST',
       body: JSON.stringify(trade),
     }),
   updateTrade: (trade: Trade) =>
-    apiRequest<{ ok: boolean; id: string }>(`/trades/${encodeURIComponent(trade.id)}`, {
+    apiRequest<{ ok: boolean; id: string; images?: Trade['images'] }>(`/trades/${encodeURIComponent(trade.id)}`, {
       method: 'PUT',
       body: JSON.stringify(trade),
     }),

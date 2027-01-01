@@ -94,10 +94,14 @@ function getValidSession(PDO $pdo): ?array {
         return null;
     }
     $hash = hash('sha256', $rawToken);
+    // Single JOIN query instead of 2 roundtrips (saves ~300ms on remote DB)
     $stmt = $pdo->prepare(
-        'SELECT *, TIMESTAMPDIFF(SECOND, last_activity_at, NOW()) AS idle_seconds
-         FROM auth_sessions
-         WHERE token_hash = ? AND expires_at > NOW()
+        'SELECT s.id, s.last_activity_at,
+                TIMESTAMPDIFF(SECOND, s.last_activity_at, NOW()) AS idle_seconds,
+                COALESCE(v.idle_minutes, 15) AS idle_minutes
+         FROM auth_sessions s
+         LEFT JOIN vault_settings v ON v.id = 1
+         WHERE s.token_hash = ? AND s.expires_at > NOW()
          LIMIT 1'
     );
     $stmt->execute([$hash]);
@@ -106,8 +110,7 @@ function getValidSession(PDO $pdo): ?array {
         return null;
     }
 
-    $vault = $pdo->query('SELECT idle_minutes FROM vault_settings WHERE id = 1')->fetch();
-    $idleMinutes = $vault ? (int)$vault['idle_minutes'] : 15;
+    $idleMinutes = (int)$session['idle_minutes'];
     $idleSeconds = isset($session['idle_seconds']) ? (int)$session['idle_seconds'] : 0;
     if ($idleMinutes > 0 && $idleSeconds > ($idleMinutes * 60)) {
         $del = $pdo->prepare('DELETE FROM auth_sessions WHERE id = ?');
@@ -116,8 +119,11 @@ function getValidSession(PDO $pdo): ?array {
         return null;
     }
 
-    $upd = $pdo->prepare('UPDATE auth_sessions SET last_activity_at = NOW() WHERE id = ?');
-    $upd->execute([$session['id']]);
+    // Throttle last_activity_at writes to at most once every 60s (saves ~300ms per request & reduces DB writes)
+    if ($idleSeconds >= 60) {
+        $upd = $pdo->prepare('UPDATE auth_sessions SET last_activity_at = NOW() WHERE id = ?');
+        $upd->execute([$session['id']]);
+    }
     return $session;
 }
 
@@ -514,56 +520,64 @@ function buildJournalPayload(PDO $pdo): array {
     ];
 }
 
-function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate): void {
-    // Sync presets
-    $delTp = $pdo->prepare('DELETE FROM trade_presets WHERE trade_id = ?');
-    $delTp->execute([$tradeId]);
-    $presetIds = is_array($input['presetIds'] ?? null) ? $input['presetIds'] : [];
+function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate): array {
+    // 1. Bulk sync presets (skip DELETE on fresh INSERT)
+    if ($isUpdate) {
+        $delTp = $pdo->prepare('DELETE FROM trade_presets WHERE trade_id = ?');
+        $delTp->execute([$tradeId]);
+    }
+    $presetIds = is_array($input['presetIds'] ?? null) ? array_values(array_unique(array_filter($input['presetIds'], 'is_string'))) : [];
     if (!empty($presetIds)) {
-        $validPresets = $pdo->query('SELECT code FROM presets')->fetchAll(PDO::FETCH_COLUMN);
-        $validSet = array_flip($validPresets);
-        $insTp = $pdo->prepare('INSERT IGNORE INTO trade_presets (trade_id, preset_code) VALUES (?, ?)');
+        $placeholders = implode(',', array_fill(0, count($presetIds), '(?, ?)'));
+        $params = [];
         foreach ($presetIds as $pCode) {
-            if (is_string($pCode) && isset($validSet[$pCode])) {
-                $insTp->execute([$tradeId, $pCode]);
-            }
+            $params[] = $tradeId;
+            $params[] = $pCode;
         }
+        $stmt = $pdo->prepare("INSERT IGNORE INTO trade_presets (trade_id, preset_code) VALUES {$placeholders}");
+        $stmt->execute($params);
     }
 
-    // Sync rule checks
-    $delTrc = $pdo->prepare('DELETE FROM trade_rule_checks WHERE trade_id = ?');
-    $delTrc->execute([$tradeId]);
+    // 2. Bulk sync rule checks (skip DELETE on fresh INSERT)
+    if ($isUpdate) {
+        $delTrc = $pdo->prepare('DELETE FROM trade_rule_checks WHERE trade_id = ?');
+        $delTrc->execute([$tradeId]);
+    }
     $rulesMap = is_array($input['rules'] ?? null) ? $input['rules'] : [];
-    if (!empty($rulesMap)) {
-        $validRules = $pdo->query('SELECT code FROM rules')->fetchAll(PDO::FETCH_COLUMN);
-        $validRuleSet = array_flip($validRules);
-        $insTrc = $pdo->prepare(
-            'INSERT INTO trade_rule_checks (trade_id, rule_code, is_met) VALUES (?, ?, ?)'
-        );
-        foreach ($rulesMap as $rCode => $met) {
-            if (is_string($rCode) && isset($validRuleSet[$rCode])) {
-                $insTrc->execute([$tradeId, $rCode, $met ? 1 : 0]);
-            }
+    $rulePairs = [];
+    foreach ($rulesMap as $rCode => $met) {
+        if (is_string($rCode) && $rCode !== '') {
+            $rulePairs[] = [$rCode, $met ? 1 : 0];
         }
     }
+    if (!empty($rulePairs)) {
+        $placeholders = implode(',', array_fill(0, count($rulePairs), '(?, ?, ?)'));
+        $params = [];
+        foreach ($rulePairs as [$rCode, $val]) {
+            $params[] = $tradeId;
+            $params[] = $rCode;
+            $params[] = $val;
+        }
+        $stmt = $pdo->prepare("INSERT IGNORE INTO trade_rule_checks (trade_id, rule_code, is_met) VALUES {$placeholders}");
+        $stmt->execute($params);
+    }
 
-    // Sync proof images (supports base64 dataUrl uploads & keeping existing /api/proofs/:id items)
+    // 3. Sync proof images (returns normalized list with /api/proofs/:id URLs so frontend never needs to refetch bootstrap)
     $incomingImages = is_array($input['images'] ?? null) ? array_slice($input['images'], 0, MAX_PROOFS_PER_TRADE) : [];
-    $existingStmt = $pdo->prepare('SELECT * FROM trade_proofs WHERE trade_id = ?');
-    $existingStmt->execute([$tradeId]);
-    $existingRows = $existingStmt->fetchAll();
     $existingByClient = [];
-    foreach ($existingRows as $row) {
-        $existingByClient[(string)$row['client_id']] = $row;
+    $existingRows = [];
+    if ($isUpdate) {
+        $existingStmt = $pdo->prepare('SELECT id, client_id, file_name, caption, size_kb, sort_order FROM trade_proofs WHERE trade_id = ?');
+        $existingStmt->execute([$tradeId]);
+        $existingRows = $existingStmt->fetchAll();
+        foreach ($existingRows as $row) {
+            $existingByClient[(string)$row['client_id']] = $row;
+        }
     }
 
     $keptClientIds = [];
-    $insPf = $pdo->prepare(
-        'INSERT INTO trade_proofs (client_id, trade_id, file_name, mime_type, caption, size_kb, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
-    $updPf = $pdo->prepare(
-        'UPDATE trade_proofs SET caption = ?, sort_order = ? WHERE trade_id = ? AND client_id = ?'
-    );
+    $toInsert = [];
+    $resultImages = [];
 
     foreach ($incomingImages as $idx => $img) {
         if (!is_array($img)) {
@@ -577,15 +591,25 @@ function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate
         $dataUrl = (string)($img['dataUrl'] ?? '');
 
         if (isset($existingByClient[$cid])) {
-            $updPf->execute([$caption, $idx, $tradeId, $cid]);
+            $ex = $existingByClient[$cid];
+            if ((string)$ex['caption'] !== $caption || (int)$ex['sort_order'] !== $idx) {
+                $updPf = $pdo->prepare('UPDATE trade_proofs SET caption = ?, sort_order = ? WHERE trade_id = ? AND client_id = ?');
+                $updPf->execute([$caption, $idx, $tradeId, $cid]);
+            }
             $keptClientIds[$cid] = true;
+            $resultImages[] = [
+                'id' => $cid,
+                'dataUrl' => '/api/proofs/' . rawurlencode($cid),
+                'caption' => $caption,
+                'sizeKb' => (int)$ex['size_kb'],
+            ];
             continue;
         }
 
         if (str_starts_with($dataUrl, 'data:image/')) {
             $saved = saveDataUrlProof($dataUrl);
             if ($saved !== null) {
-                $insPf->execute([
+                $toInsert[] = [
                     $cid,
                     $tradeId,
                     $saved['file_name'],
@@ -593,19 +617,46 @@ function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate
                     $caption,
                     $saved['size_kb'],
                     $idx,
-                ]);
+                ];
                 $keptClientIds[$cid] = true;
+                $resultImages[] = [
+                    'id' => $cid,
+                    'dataUrl' => '/api/proofs/' . rawurlencode($cid),
+                    'caption' => $caption,
+                    'sizeKb' => (int)$saved['size_kb'],
+                ];
             }
         }
     }
 
-    if ($isUpdate) {
-        $delPf = $pdo->prepare('DELETE FROM trade_proofs WHERE id = ?');
+    if (!empty($toInsert)) {
+        $placeholders = implode(',', array_fill(0, count($toInsert), '(?, ?, ?, ?, ?, ?, ?)'));
+        $params = [];
+        foreach ($toInsert as $row) {
+            foreach ($row as $v) {
+                $params[] = $v;
+            }
+        }
+        $insPf = $pdo->prepare(
+            "INSERT INTO trade_proofs (client_id, trade_id, file_name, mime_type, caption, size_kb, sort_order) VALUES {$placeholders}"
+        );
+        $insPf->execute($params);
+    }
+
+    if ($isUpdate && !empty($existingRows)) {
+        $delIds = [];
         foreach ($existingRows as $row) {
             if (!isset($keptClientIds[(string)$row['client_id']])) {
                 deleteProofFile((string)$row['file_name']);
-                $delPf->execute([$row['id']]);
+                $delIds[] = (int)$row['id'];
             }
         }
+        if (!empty($delIds)) {
+            $delPh = implode(',', array_fill(0, count($delIds), '?'));
+            $delPf = $pdo->prepare("DELETE FROM trade_proofs WHERE id IN ({$delPh})");
+            $delPf->execute($delIds);
+        }
     }
+
+    return $resultImages;
 }

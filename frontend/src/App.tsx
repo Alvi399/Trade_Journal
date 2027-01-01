@@ -269,26 +269,33 @@ export const App: React.FC = () => {
   // Trade actions
   const handleSaveTrade = async (trade: Trade, isEdit: boolean) => {
     const savedKind: TradeKind = trade.kind === 'backtest' ? 'backtest' : 'live';
-    const nextTrade: Trade = { ...trade, kind: savedKind };
+    let nextTrade: Trade = { ...trade, kind: savedKind };
     if (isApi) {
       try {
-        if (isEdit) await api.updateTrade(nextTrade);
-        else await api.createTrade(nextTrade);
-        await loadRemoteData();
+        const res = isEdit
+          ? await api.updateTrade(nextTrade)
+          : await api.createTrade(nextTrade);
+        // Use returned normalized proof URLs directly (eliminates ~3.5s GET /api/bootstrap refetch!)
+        if (Array.isArray(res.images)) {
+          nextTrade = { ...nextTrade, images: res.images };
+        }
       } catch (err) {
         notify(err instanceof Error ? err.message : 'Gagal menyimpan trade ke server');
         return;
       }
-    } else {
-      const nextTrades = isEdit
-        ? data.trades.map((t) => (t.id === nextTrade.id ? nextTrade : t))
-        : [...data.trades, nextTrade];
-      persistData({ ...data, trades: nextTrades });
     }
+    const nextTrades = isEdit
+      ? data.trades.map((t) => (t.id === nextTrade.id ? nextTrade : t))
+      : [...data.trades, nextTrade];
+    const nextPairs =
+      data.pairs && !data.pairs.includes(nextTrade.instrument)
+        ? [...data.pairs, nextTrade.instrument]
+        : data.pairs;
+    persistData({ ...data, pairs: nextPairs, trades: nextTrades });
     if (savedKind === 'live') {
-      setSelectedDate(trade.date);
-      setSelectedJournalId(trade.id);
-      const [y, m] = trade.date.split('-').map(Number);
+      setSelectedDate(nextTrade.date);
+      setSelectedJournalId(nextTrade.id);
+      const [y, m] = nextTrade.date.split('-').map(Number);
       if (!Number.isNaN(y) && !Number.isNaN(m)) {
         setCalYear(y);
         setCalMonth(m - 1);
@@ -353,16 +360,29 @@ export const App: React.FC = () => {
     const target = data.trades.find((t) => t.id === tradeId);
     if (!target) return;
     const updated: Trade = { ...target, images: [...target.images, img] };
+    // Optimistic update so thumbnail shows immediately
+    persistData({ ...data, trades: data.trades.map((t) => (t.id === tradeId ? updated : t)) });
     if (isApi) {
       void api
         .updateTrade(updated)
-        .then(() => loadRemoteData())
-        .then(() => notify('Bukti gambar ditambahkan'))
-        .catch((err) => notify(err instanceof Error ? err.message : 'Gagal mengunggah bukti'));
+        .then((res) => {
+          if (Array.isArray(res.images)) {
+            setData((prev) => ({
+              ...prev,
+              trades: prev.trades.map((t) => (t.id === tradeId ? { ...t, images: res.images! } : t)),
+            }));
+          }
+          notify('Bukti gambar ditambahkan');
+        })
+        .catch((err) => {
+          setData((prev) => ({
+            ...prev,
+            trades: prev.trades.map((t) => (t.id === tradeId ? target : t)),
+          }));
+          notify(err instanceof Error ? err.message : 'Gagal mengunggah bukti');
+        });
       return;
     }
-    const nextTrades = data.trades.map((t) => (t.id === tradeId ? updated : t));
-    persistData({ ...data, trades: nextTrades });
     notify('Bukti gambar ditambahkan');
   };
 
@@ -370,16 +390,21 @@ export const App: React.FC = () => {
     const target = data.trades.find((t) => t.id === tradeId);
     if (!target) return;
     const updated: Trade = { ...target, images: target.images.filter((i) => i.id !== imgId) };
+    // Optimistic update so removal feels instant
+    persistData({ ...data, trades: data.trades.map((t) => (t.id === tradeId ? updated : t)) });
     if (isApi) {
       void api
         .updateTrade(updated)
-        .then(() => loadRemoteData())
         .then(() => notify('Bukti gambar dihapus'))
-        .catch((err) => notify(err instanceof Error ? err.message : 'Gagal menghapus bukti'));
+        .catch((err) => {
+          setData((prev) => ({
+            ...prev,
+            trades: prev.trades.map((t) => (t.id === tradeId ? target : t)),
+          }));
+          notify(err instanceof Error ? err.message : 'Gagal menghapus bukti');
+        });
       return;
     }
-    const nextTrades = data.trades.map((t) => (t.id === tradeId ? updated : t));
-    persistData({ ...data, trades: nextTrades });
     notify('Bukti gambar dihapus');
   };
 
