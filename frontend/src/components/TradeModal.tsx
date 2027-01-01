@@ -192,6 +192,13 @@ export const TradeModal: React.FC<TradeModalProps> = ({
     return () => window.removeEventListener('paste', onPaste);
   });
 
+  const detectedSessionInfo = detectTradingSession(date, time);
+
+  useEffect(() => {
+    if (!open || sessionManual) return;
+    setSession(detectedSessionInfo.session);
+  }, [open, sessionManual, detectedSessionInfo.session]);
+
   if (!open) return null;
 
   const previewTrade: Trade = {
@@ -236,13 +243,6 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       }
     }
   }
-
-  const detectedSessionInfo = detectTradingSession(date, time);
-
-  useEffect(() => {
-    if (!open || sessionManual) return;
-    setSession(detectedSessionInfo.session);
-  }, [open, sessionManual, detectedSessionInfo.session]);
 
   const parsedParts = (date || getTodayIso()).split('-').map(Number);
   const dateYear = parsedParts[0] || 2026;
