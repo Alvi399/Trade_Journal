@@ -86,7 +86,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
             <ChevronLeft size={16} strokeWidth={1.5} />
           </button>
         )}
-        <img src={current.dataUrl} alt={current.caption || 'Bukti transaksi'} />
+        <img src={current.dataUrl} alt={current.caption || 'Bukti transaksi'} decoding="async" />
         {total > 1 && (
           <button
             type="button"

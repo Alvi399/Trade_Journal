@@ -82,6 +82,15 @@ textarea:focus-visible,
   animation: viewEnter var(--dur-enter) var(--ease-quiet) both;
 }
 
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.spin {
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
 /* =========================================================================
    CONTROLS, BUTTONS, INPUTS, CHIPS
    ========================================================================= */

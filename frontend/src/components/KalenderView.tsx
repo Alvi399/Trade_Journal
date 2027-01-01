@@ -514,7 +514,7 @@ export const KalenderView: React.FC<KalenderViewProps> = ({
                             title={`Buka ${img.caption}`}
                             onClick={() => onOpenLightbox(t.id, idx)}
                           >
-                            <img src={img.dataUrl} alt={img.caption} />
+                            <img src={img.dataUrl} alt={img.caption} loading="lazy" decoding="async" />
                           </button>
                         ))}
                       </div>

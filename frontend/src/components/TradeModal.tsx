@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, Upload, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import {
   DIRECTIONS,
   Direction,
@@ -39,7 +39,7 @@ interface TradeModalProps {
   presets: RulePreset[];
   instruments: string[];
   onClose: () => void;
-  onSave: (trade: Trade, isEdit: boolean) => void;
+  onSave: (trade: Trade, isEdit: boolean) => Promise<void> | void;
   onAddPair: (pair: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -81,6 +81,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const [dragOver, setDragOver] = useState(false);
   const [showQuickPair, setShowQuickPair] = useState(false);
   const [quickPairInput, setQuickPairInput] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -192,7 +193,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
     return () => window.removeEventListener('paste', onPaste);
   });
 
-  const detectedSessionInfo = detectTradingSession(date, time);
+  const detectedSessionInfo = useMemo(() => detectTradingSession(date, time), [date, time]);
 
   useEffect(() => {
     if (!open || sessionManual) return;
@@ -271,8 +272,9 @@ export const TradeModal: React.FC<TradeModalProps> = ({
     setShowQuickPair(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     let cleanInst = instrument.trim().toUpperCase();
     if (showQuickPair && quickPairInput.trim()) {
       const quickClean = quickPairInput.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '');
@@ -311,7 +313,12 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       images,
       notes: notes.trim(),
     };
-    onSave(payload, Boolean(editTrade));
+    setSaving(true);
+    try {
+      await onSave(payload, Boolean(editTrade));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -320,7 +327,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={editTrade ? 'Ubah trade' : 'Catat trade baru'}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => !saving && e.target === e.currentTarget && onClose()}
     >
       <div className="modal-panel">
         <div className="modal-header">
@@ -331,6 +338,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
             type="button"
             className="btn btn-ghost btn-icon-sm"
             aria-label="Tutup dialog"
+            disabled={saving}
             onClick={onClose}
           >
             <X size={16} strokeWidth={1.5} />
@@ -865,7 +873,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 {images.map((img) => (
                   <div key={img.id} className="thumb-card">
                     <div className="thumb-img-btn">
-                      <img src={img.dataUrl} alt={img.caption} />
+                      <img src={img.dataUrl} alt={img.caption} loading="lazy" decoding="async" />
                     </div>
                     <div className="thumb-meta">
                       <input
@@ -1021,11 +1029,18 @@ export const TradeModal: React.FC<TradeModalProps> = ({
             className="flex-row divider-t"
             style={{ justifyContent: 'flex-end', paddingTop: 16, marginTop: 4 }}
           >
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
+            <button type="button" className="btn btn-ghost" disabled={saving} onClick={onClose}>
               Batal
             </button>
-            <button type="submit" className="btn btn-primary trans">
-              {editTrade ? 'Simpan perubahan' : 'Simpan trade'}
+            <button type="submit" className="btn btn-primary trans" disabled={saving}>
+              {saving && <Loader2 size={15} strokeWidth={1.75} className="spin" />}
+              <span>
+                {saving
+                  ? 'Mengirim trade...'
+                  : editTrade
+                    ? 'Simpan perubahan'
+                    : 'Simpan trade'}
+              </span>
             </button>
           </div>
         </form>
