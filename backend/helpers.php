@@ -176,31 +176,17 @@ function resolveProofPath(string $fileName): ?string {
     return $realFile;
 }
 
-function saveDataUrlProof(string $dataUrl): ?array {
+function decodeDataUrlProof(string $dataUrl): ?array {
     if (!preg_match('/^data:(image\/(jpeg|png|webp));base64,(.+)$/', $dataUrl, $m)) {
         return null;
     }
     $mime = $m[1];
-    $ext = $m[2] === 'jpeg' ? 'jpg' : $m[2];
     $binary = base64_decode($m[3], true);
     if ($binary === false || strlen($binary) === 0 || strlen($binary) > 3 * 1024 * 1024) {
         return null;
     }
-    // Shard proof files by YYYY/MM so a single folder never grows to tens of thousands of files
-    $subDir = date('Y') . '/' . date('m');
-    $baseDir = getStorageProofDir();
-    $targetDir = $baseDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $subDir);
-    if (!is_dir($targetDir)) {
-        mkdir($targetDir, 0750, true);
-    }
-    $baseName = bin2hex(random_bytes(16)) . '.' . $ext;
-    $relName = $subDir . '/' . $baseName;
-    $full = $targetDir . DIRECTORY_SEPARATOR . $baseName;
-    if (file_put_contents($full, $binary) === false) {
-        return null;
-    }
     return [
-        'file_name' => $relName,
+        'file_data' => $binary,
         'mime_type' => $mime,
         'size_kb' => max(1, (int)round(strlen($binary) / 1024)),
     ];
@@ -227,7 +213,7 @@ function hydrateTrades(PDO $pdo, array $tradeRows): array {
         $checkMap[(int)$row['trade_id']][(string)$row['rule_code']] = (bool)$row['is_met'];
     }
 
-    $pfStmt = $pdo->prepare("SELECT * FROM trade_proofs WHERE trade_id IN ({$placeholders}) ORDER BY sort_order ASC, id ASC");
+    $pfStmt = $pdo->prepare("SELECT client_id, trade_id, caption, size_kb, sort_order FROM trade_proofs WHERE trade_id IN ({$placeholders}) ORDER BY sort_order ASC, id ASC");
     $pfStmt->execute($ids);
     $proofMap = [];
     foreach ($pfStmt->fetchAll() as $pf) {
@@ -473,7 +459,7 @@ function buildJournalPayload(PDO $pdo): array {
         $checkMap[(int)$row['trade_id']][(string)$row['rule_code']] = (bool)$row['is_met'];
     }
 
-    $proofRows = $pdo->query('SELECT * FROM trade_proofs ORDER BY sort_order ASC, id ASC')->fetchAll();
+    $proofRows = $pdo->query('SELECT client_id, trade_id, caption, size_kb, sort_order FROM trade_proofs ORDER BY sort_order ASC, id ASC')->fetchAll();
     $proofMap = [];
     foreach ($proofRows as $pf) {
         $cid = (string)$pf['client_id'];
@@ -607,15 +593,16 @@ function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate
         }
 
         if (str_starts_with($dataUrl, 'data:image/')) {
-            $saved = saveDataUrlProof($dataUrl);
-            if ($saved !== null) {
+            $decoded = decodeDataUrlProof($dataUrl);
+            if ($decoded !== null) {
                 $toInsert[] = [
                     $cid,
                     $tradeId,
-                    $saved['file_name'],
-                    $saved['mime_type'],
+                    null,
+                    $decoded['file_data'],
+                    $decoded['mime_type'],
                     $caption,
-                    $saved['size_kb'],
+                    $decoded['size_kb'],
                     $idx,
                 ];
                 $keptClientIds[$cid] = true;
@@ -623,14 +610,14 @@ function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate
                     'id' => $cid,
                     'dataUrl' => '/api/proofs/' . rawurlencode($cid),
                     'caption' => $caption,
-                    'sizeKb' => (int)$saved['size_kb'],
+                    'sizeKb' => (int)$decoded['size_kb'],
                 ];
             }
         }
     }
 
     if (!empty($toInsert)) {
-        $placeholders = implode(',', array_fill(0, count($toInsert), '(?, ?, ?, ?, ?, ?, ?)'));
+        $placeholders = implode(',', array_fill(0, count($toInsert), '(?, ?, ?, ?, ?, ?, ?, ?)'));
         $params = [];
         foreach ($toInsert as $row) {
             foreach ($row as $v) {
@@ -638,7 +625,7 @@ function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate
             }
         }
         $insPf = $pdo->prepare(
-            "INSERT INTO trade_proofs (client_id, trade_id, file_name, mime_type, caption, size_kb, sort_order) VALUES {$placeholders}"
+            "INSERT INTO trade_proofs (client_id, trade_id, file_name, file_data, mime_type, caption, size_kb, sort_order) VALUES {$placeholders}"
         );
         $insPf->execute($params);
     }
@@ -647,7 +634,9 @@ function syncTradeRelations(PDO $pdo, int $tradeId, array $input, bool $isUpdate
         $delIds = [];
         foreach ($existingRows as $row) {
             if (!isset($keptClientIds[(string)$row['client_id']])) {
-                deleteProofFile((string)$row['file_name']);
+                if (!empty($row['file_name'])) {
+                    deleteProofFile((string)$row['file_name']);
+                }
                 $delIds[] = (int)$row['id'];
             }
         }

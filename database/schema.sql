@@ -122,13 +122,14 @@ CREATE TABLE IF NOT EXISTS trade_rule_checks (
   CONSTRAINT fk_trc_rule FOREIGN KEY (rule_code) REFERENCES rules(code) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 9. Arsip gambar bukti transaksi (maks 4 gambar per trade)
+-- 9. Arsip gambar bukti transaksi terkompresi di dalam database (maks 4 gambar per trade)
 CREATE TABLE IF NOT EXISTS trade_proofs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   client_id VARCHAR(48) NOT NULL,
   trade_id BIGINT UNSIGNED NOT NULL,
-  file_name VARCHAR(120) NOT NULL,
-  mime_type VARCHAR(40) NOT NULL DEFAULT 'image/jpeg',
+  file_name VARCHAR(120) DEFAULT NULL,
+  file_data MEDIUMBLOB DEFAULT NULL,
+  mime_type VARCHAR(40) NOT NULL DEFAULT 'image/webp',
   caption VARCHAR(120) DEFAULT NULL,
   size_kb INT UNSIGNED NOT NULL DEFAULT 0,
   sort_order TINYINT UNSIGNED NOT NULL DEFAULT 0,

@@ -82,9 +82,11 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const [showQuickPair, setShowQuickPair] = useState(false);
   const [quickPairInput, setQuickPairInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     if (!open) return;
+    setFormError('');
     if (editTrade) {
       const editTime = editTrade.time || getNowTimeHM();
       const detected = detectTradingSession(editTrade.date, editTime).session;
@@ -275,6 +277,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+    setFormError('');
     let cleanInst = instrument.trim().toUpperCase();
     if (showQuickPair && quickPairInput.trim()) {
       const quickClean = quickPairInput.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '');
@@ -286,8 +289,45 @@ export const TradeModal: React.FC<TradeModalProps> = ({
         setShowQuickPair(false);
       }
     }
-    if (!date || !cleanInst) {
-      onNotify('Tanggal dan instrumen wajib diisi');
+
+    const missing: string[] = [];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) missing.push('Tanggal');
+    if (!/^\d{2}:\d{2}/.test(time)) missing.push('Waktu');
+    if (!cleanInst) missing.push('Pair / instrumen');
+
+    const riskNum = Number(risk);
+    if (risk.trim() === '' || Number.isNaN(riskNum) || riskNum <= 0) {
+      missing.push('Risiko awal (> 0 USD)');
+    }
+
+    if (mode === 'price') {
+      const eNum = Number(entry);
+      const sNum = Number(sl);
+      const tNum = Number(tp);
+      if (entry.trim() === '' || Number.isNaN(eNum) || eNum <= 0) missing.push('Harga Entry');
+      if (sl.trim() === '' || Number.isNaN(sNum) || sNum <= 0) missing.push('Stop Loss (SL)');
+      if (tp.trim() === '' || Number.isNaN(tNum) || tNum <= 0) missing.push('Take Profit (TP)');
+      if (
+        entry.trim() !== '' &&
+        sl.trim() !== '' &&
+        !Number.isNaN(eNum) &&
+        !Number.isNaN(sNum) &&
+        eNum === sNum
+      ) {
+        missing.push('SL tidak boleh sama dengan Entry');
+      }
+    } else {
+      const hasPnl = manualPnl.trim() !== '' && !Number.isNaN(Number(manualPnl)) && Number(manualPnl) > 0;
+      const hasRr = manualRR.trim() !== '' && !Number.isNaN(Number(manualRR)) && Number(manualRR) > 0;
+      if (!hasPnl && !hasRr) {
+        missing.push('Nominal hasil USD atau RR manual');
+      }
+    }
+
+    if (missing.length > 0) {
+      const msg = `Wajib diisi dengan benar: ${missing.join(', ')}`;
+      setFormError(msg);
+      onNotify(msg);
       return;
     }
 
@@ -295,16 +335,16 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       id: editTrade?.id || `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       kind,
       date,
-      time: time || getNowTimeHM(),
+      time: time.slice(0, 5),
       instrument: cleanInst,
       timeframe,
       session,
       direction,
       mode,
-      entry: mode === 'price' && entry !== '' ? Number(entry) : undefined,
-      sl: mode === 'price' && sl !== '' ? Number(sl) : undefined,
-      tp: mode === 'price' && tp !== '' ? Number(tp) : undefined,
-      risk: Math.abs(Number(risk) || 0),
+      entry: mode === 'price' ? Number(entry) : undefined,
+      sl: mode === 'price' ? Number(sl) : undefined,
+      tp: mode === 'price' ? Number(tp) : undefined,
+      risk: Math.abs(riskNum),
       manualRR: mode === 'manual' ? manualRR : undefined,
       manualPnl: mode === 'manual' ? manualPnl : undefined,
       status,
@@ -345,7 +385,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="modal-body flex-col" style={{ gap: 16 }}>
+        <form onSubmit={handleSubmit} noValidate className="modal-body flex-col" style={{ gap: 16 }}>
           <div>
             <label className="label">Simpan ke</label>
             <div className="segmented" style={{ width: '100%' }}>
@@ -1024,6 +1064,8 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
+
+          {formError && <div className="alert-error">{formError}</div>}
 
           <div
             className="flex-row divider-t"

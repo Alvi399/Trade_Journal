@@ -472,10 +472,12 @@ try {
             sendJson(['ok' => true]);
         }
         $tradeId = (int)$row['id'];
-        $pfStmt = $pdo->prepare('SELECT file_name FROM trade_proofs WHERE trade_id = ?');
+        $pfStmt = $pdo->prepare('SELECT file_name FROM trade_proofs WHERE trade_id = ? AND file_name IS NOT NULL');
         $pfStmt->execute([$tradeId]);
         foreach ($pfStmt->fetchAll(PDO::FETCH_COLUMN) as $fn) {
-            deleteProofFile((string)$fn);
+            if ($fn) {
+                deleteProofFile((string)$fn);
+            }
         }
         $del = $pdo->prepare('DELETE FROM trades WHERE id = ?');
         $del->execute([$tradeId]);
@@ -483,18 +485,36 @@ try {
     }
 
     // ------------------------------------------------------------------
-    // PROOFS (authenticated binary streaming + delete)
+    // PROOFS (authenticated binary streaming directly from DB + legacy disk fallback)
     // ------------------------------------------------------------------
     if ($method === 'GET' && preg_match('#^/proofs/([A-Za-z0-9._-]+)$#', $path, $m)) {
-        $stmt = $pdo->prepare('SELECT file_name, mime_type, size_kb FROM trade_proofs WHERE client_id = ? LIMIT 1');
+        $stmt = $pdo->prepare('SELECT file_name, file_data, mime_type, size_kb FROM trade_proofs WHERE client_id = ? LIMIT 1');
         $stmt->execute([$m[1]]);
         $pf = $stmt->fetch();
         if (!$pf) {
             sendJson(['error' => 'Bukti tidak ditemukan'], 404);
         }
-        $full = resolveProofPath((string)$pf['file_name']);
+
+        $blob = $pf['file_data'] ?? null;
+        if (is_string($blob) && $blob !== '') {
+            $size = strlen($blob);
+            $etag = '"' . md5($m[1] . ':' . $size . ':' . md5($blob)) . '"';
+            header('ETag: ' . $etag);
+            header('Cache-Control: private, max-age=604800, immutable');
+            if (trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) {
+                http_response_code(304);
+                exit;
+            }
+            header('Content-Type: ' . (string)$pf['mime_type']);
+            header('Content-Length: ' . $size);
+            echo $blob;
+            exit;
+        }
+
+        $fileName = (string)($pf['file_name'] ?? '');
+        $full = $fileName !== '' ? resolveProofPath($fileName) : null;
         if ($full === null) {
-            sendJson(['error' => 'File fisik tidak ditemukan'], 404);
+            sendJson(['error' => 'Data bukti gambar tidak ditemukan'], 404);
         }
         $mtime = (int)@filemtime($full);
         $size = (int)@filesize($full);
@@ -516,7 +536,9 @@ try {
         $stmt->execute([$m[1]]);
         $pf = $stmt->fetch();
         if ($pf) {
-            deleteProofFile((string)$pf['file_name']);
+            if (!empty($pf['file_name'])) {
+                deleteProofFile((string)$pf['file_name']);
+            }
             $del = $pdo->prepare('DELETE FROM trade_proofs WHERE id = ?');
             $del->execute([$pf['id']]);
         }
